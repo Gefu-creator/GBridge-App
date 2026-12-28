@@ -11,8 +11,8 @@
 
 	type Row = { _id: string; name: string; patientNo: string; gender: string; dob: string; phone: string; whatsapp?: string; email?: string; source: string; clinicName: string | null; orderCount: number; lastVisit: number; hasPortal: boolean };
 	let { rows, loading = false, base, search = $bindable(''), showClinic = true, children }: { rows: Row[]; loading?: boolean; base: string; search?: string; showClinic?: boolean; children?: Snippet } = $props();
-	const tone: Record<string, string> = { partner: 'sky', manual_referral: 'violet', walk_in: 'amber' };
-	const short: Record<string, string> = { partner: 'Partner', manual_referral: 'Manual referral', walk_in: 'Walk-in' };
+	const tone: Record<string, string> = { partner: 'sky', manual_referral: 'violet', walk_in: 'amber', hospital: 'emerald' };
+	const short: Record<string, string> = { partner: 'Partner', manual_referral: 'Manual referral', walk_in: 'Walk-in', hospital: 'Hospital' };
 </script>
 
 <div class="card">

@@ -178,7 +178,7 @@
 			<div class="mb-4 flex items-center gap-2"><UserRound size={18} class="text-brand-500" /><h3 class="section-title">Patient information</h3></div>
 			{#if mode === 'lab'}
 				<div class="mb-4 grid gap-2 sm:grid-cols-3">
-					{#each Object.entries(SOURCES) as [k, label] (k)}
+					{#each Object.entries(SOURCES).filter(([k]) => k !== 'hospital') as [k, label] (k)}
 						<button type="button" class="rounded-2xl border p-3 text-left text-sm transition {source === k ? 'border-brand-400 bg-brand-50 ring-4 ring-brand-100' : 'border-slate-200 hover:border-brand-200'}" onclick={() => (source = k as typeof source)}>
 							<span class="block font-semibold text-slate-800">{label.split(' (')[0]}</span>
 							<span class="text-xs text-slate-500">{k === 'partner' ? 'Discounts apply automatically' : k === 'manual_referral' ? 'Referred by a non-partner facility' : 'Self-referred / neutral patient'}</span>

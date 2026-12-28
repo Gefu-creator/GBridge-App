@@ -32,11 +32,13 @@
 		allowed,
 		portal,
 		children
-	}: { nav: NavItem[]; allowed: Role[]; portal: 'lab' | 'admin' | 'clinic' | 'patient'; children: Snippet } = $props();
+	}: { nav: NavItem[]; allowed: Role[]; portal: 'lab' | 'admin' | 'clinic' | 'patient' | 'hospital'; children: Snippet } = $props();
 
 	const client = useConvexClient();
 	const me = useQuery(api.auth.me, () => ({ token: session.token ?? undefined }));
-	const counts = useQuery(api.orders.counts, () => (portal === 'lab' || portal === 'clinic' ? withToken() : 'skip'));
+	const labCounts = useQuery(api.orders.counts, () => (portal === 'lab' || portal === 'clinic' ? withToken() : 'skip'));
+	const hospCounts = useQuery(api.hospital.common.counts, () => (portal === 'hospital' ? withToken() : 'skip'));
+	const counts = $derived({ data: (portal === 'hospital' ? hospCounts.data : labCounts.data) as Record<string, number> | undefined });
 	const notes = useQuery(api.notifications.mine, () => ({ token: session.token ?? undefined, limit: 12 }));
 	provideViewer(() => me.data);
 
@@ -92,7 +94,8 @@
 	}
 
 	const orgLine = $derived(
-		viewer?.clinic?.name ?? (viewer?.patient ? `Patient · ${viewer.patient.patientNo}` : 'GBridge Diagnostic Centers')
+		viewer?.clinic?.name ??
+			(viewer?.patient ? `Patient · ${viewer.patient.patientNo}` : portal === 'hospital' ? 'GBridge General Hospital' : 'GBridge Diagnostic Centers')
 	);
 
 	$effect(() => {
@@ -112,7 +115,7 @@
 	<div class="mx-4 mb-3 h-px bg-white/10"></div>
 	{#if portal !== 'patient' && !compact}
 		<div class="mx-4 mb-3 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-[11px] font-semibold tracking-wide text-sky-200 uppercase">
-			{portal === 'lab' ? 'Laboratory Workspace' : portal === 'admin' ? 'Enterprise Admin Console' : 'Partner Clinic Portal'}
+			{portal === 'lab' ? 'Laboratory Workspace' : portal === 'admin' ? 'Enterprise Admin Console' : portal === 'hospital' ? 'General Hospital Workspace' : 'Partner Clinic Portal'}
 		</div>
 	{/if}
 	<nav class="flex-1 space-y-1 overflow-y-auto px-3 pb-4">

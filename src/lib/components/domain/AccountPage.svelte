@@ -5,7 +5,7 @@
 	import { tok } from '#lib/stores/session.svelte.ts';
 	import { toast } from '#lib/stores/toast.svelte.ts';
 	import { useViewer } from '#lib/viewer.svelte.ts';
-	import { COUNCILS, LAB_ROLES, ROLES, type Role } from '#convex/lib/constants.ts';
+	import { COUNCILS, HOSPITAL_ROLES, LAB_ROLES, ROLES, type Role } from '#convex/lib/constants.ts';
 	import PageHeader from '../ui/PageHeader.svelte';
 	import Field from '../ui/Field.svelte';
 	import Avatar from '../ui/Avatar.svelte';
@@ -19,7 +19,7 @@
 	let profile = $state({ name: v.name, phone: v.phone ?? '', title: v.title ?? '', council: v.council ?? '', licenseNo: v.licenseNo ?? '' });
 	let pw = $state({ current: '', next: '', confirm: '' });
 	let busy = $state(false);
-	const isStaff = LAB_ROLES.includes(v.role as Role);
+	const isStaff = [...LAB_ROLES, ...HOSPITAL_ROLES].includes(v.role as Role);
 
 	async function saveProfile(e: SubmitEvent) {
 		e.preventDefault();

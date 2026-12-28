@@ -37,7 +37,7 @@
 	import ResultEntry from './ResultEntry.svelte';
 	import ReportView from './ReportView.svelte';
 
-	let { id, portal, back }: { id: string; portal: 'lab' | 'clinic' | 'patient'; back: string } = $props();
+	let { id, portal, back }: { id: string; portal: 'lab' | 'clinic' | 'patient' | 'hospital'; back: string } = $props();
 	const client = useConvexClient();
 	const viewer = useViewer();
 	const q = useQuery(api.orders.get, () => ({ token: tok(), id: id as Id<'orders'> }));

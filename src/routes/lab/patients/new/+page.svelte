@@ -61,7 +61,7 @@
 	<div class="card card-pad h-fit space-y-4">
 		<p class="section-title">Referral</p>
 		<Field label="Patient source" required>
-			<select class="input select" bind:value={source}>{#each Object.entries(SOURCES) as [k, l] (k)}<option value={k}>{l}</option>{/each}</select>
+			<select class="input select" bind:value={source}>{#each Object.entries(SOURCES).filter(([k]) => k !== 'hospital') as [k, l] (k)}<option value={k}>{l}</option>{/each}</select>
 		</Field>
 		{#if source === 'partner'}
 			<Field label="Partner clinic" required>

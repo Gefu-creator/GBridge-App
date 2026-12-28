@@ -16,9 +16,20 @@ import {
 	UserRound,
 	Users,
 	Wallet,
-	BadgePercent
+	BadgePercent,
+	Hospital,
+	CalendarClock,
+	BedDouble,
+	Pill,
+	ShieldPlus,
+	Receipt,
+	ListChecks,
+	Clock3,
+	Building2,
+	Microscope,
+	Tags
 } from '@lucide/svelte';
-import { ADMIN_ROLES, CLINIC_ROLES, LAB_ROLES, type Role } from '#convex/lib/constants.ts';
+import { ADMIN_ROLES, CLINIC_ROLES, HOSPITAL_ROLES, LAB_ROLES, type Role } from '#convex/lib/constants.ts';
 
 export type NavItem = {
 	label: string;
@@ -56,6 +67,7 @@ export const LAB_NAV: NavItem[] = [
 	{ label: 'Test Catalog', href: '/lab/catalog', icon: TestTubes },
 	{ label: 'Message Outbox', href: '/lab/messages', icon: Send },
 	{ label: 'Notifications', href: '/lab/notifications', icon: Bell },
+	{ label: 'General Hospital', href: '/hospital', icon: Hospital, roles: ['super_admin'] },
 	{ label: 'Admin Console', href: '/admin', icon: ShieldCheck, roles: ADMIN_ROLES }
 ];
 
@@ -64,6 +76,7 @@ export const ADMIN_NAV: NavItem[] = [
 	{ label: 'Users & Roles', href: '/admin/users', icon: UserCog },
 	{ label: 'Audit Trail', href: '/admin/audit', icon: ScrollText },
 	{ label: 'System Settings', href: '/admin/settings', icon: Settings },
+	{ label: 'General Hospital', href: '/hospital', icon: Hospital },
 	{ label: 'Back to Lab', href: '/lab', icon: FlaskConical }
 ];
 
@@ -94,7 +107,67 @@ export const PATIENT_NAV: NavItem[] = [
 	{ label: 'Notifications', href: '/patient/notifications', icon: Bell }
 ];
 
+const H_ADMIN: Role[] = ['super_admin', 'hospital_admin'];
+const H_NHIS: Role[] = ['super_admin', 'hospital_admin', 'nhis_officer'];
+
+/** GBridge General Hospital workspace, modelled on the hospital EHR sidebar. */
+export const HOSPITAL_NAV: NavItem[] = [
+	{ label: 'Overview', href: '/hospital', icon: LayoutDashboard },
+	{ label: 'Appointments', href: '/hospital/appointments', icon: CalendarClock },
+	{
+		label: 'Out-patients (OPD)',
+		icon: Stethoscope,
+		badge: 'waiting',
+		children: [
+			{ label: 'Queue & Triage', href: '/hospital/opd' },
+			{ label: 'Visit History', href: '/hospital/opd/history' }
+		]
+	},
+	{
+		label: 'In-patients (IPD)',
+		icon: BedDouble,
+		badge: 'admitted',
+		children: [
+			{ label: 'Bed Board', href: '/hospital/ipd' },
+			{ label: 'Admissions', href: '/hospital/ipd/admissions' },
+			{ label: 'Wards & Beds', href: '/hospital/ipd/wards', roles: H_ADMIN }
+		]
+	},
+	{ label: 'Patients', href: '/hospital/patients', icon: Users },
+	{ label: 'Lab Management', href: '/hospital/labs', icon: Microscope },
+	{
+		label: 'Pharmacy',
+		icon: Pill,
+		badge: 'rx',
+		children: [
+			{ label: 'Prescriptions', href: '/hospital/pharmacy/prescriptions' },
+			{ label: 'Inventory', href: '/hospital/pharmacy/inventory' }
+		]
+	},
+	{
+		label: 'NHIS & Insurance',
+		icon: ShieldPlus,
+		badge: 'nhis',
+		children: [
+			{ label: 'Insurance Dashboard', href: '/hospital/nhis' },
+			{ label: 'Enrolees & Eligibility', href: '/hospital/nhis/enrolees' },
+			{ label: 'Pre-authorisations', href: '/hospital/nhis/preauth' },
+			{ label: 'Claims', href: '/hospital/nhis/claims' },
+			{ label: 'Capitation', href: '/hospital/nhis/capitation', roles: H_NHIS },
+			{ label: 'HMOs & Plans', href: '/hospital/nhis/hmos' }
+		]
+	},
+	{ label: 'Billing & Cashier', href: '/hospital/billing', icon: Receipt },
+	{ label: 'e-Shift Roster', href: '/hospital/shifts', icon: Clock3 },
+	{ label: 'Task Management', href: '/hospital/tasks', icon: ListChecks, badge: 'tasks' },
+	{ label: 'Service Mgt (Tariff)', href: '/hospital/services', icon: Tags },
+	{ label: 'Org Mgt (Staff)', href: '/hospital/staff', icon: Building2, roles: [...H_ADMIN] },
+	{ label: 'Notifications', href: '/hospital/notifications', icon: Bell },
+	{ label: 'Laboratory Workspace', href: '/lab', icon: FlaskConical, roles: ['super_admin'] }
+];
+
 export function homeFor(role: string) {
+	if (HOSPITAL_ROLES.includes(role as Role)) return '/hospital';
 	if (LAB_ROLES.includes(role as Role)) return '/lab';
 	if (CLINIC_ROLES.includes(role as Role)) return '/clinic';
 	return '/patient';
