@@ -32,7 +32,7 @@ const overrideV = v.object({ type: discountTypeV, value: v.number() });
 /* Helpers                                                             */
 /* ------------------------------------------------------------------ */
 
-async function priceOrder(
+export async function priceOrder(
 	ctx: MutationCtx,
 	testIds: Id<'tests'>[],
 	clinicId: Id<'clinics'> | undefined,
@@ -80,7 +80,7 @@ async function priceOrder(
 	};
 }
 
-const step = (status: string, by: Viewer | string, note?: string) => ({
+export const step = (status: string, by: Viewer | string, note?: string) => ({
 	at: Date.now(),
 	status,
 	by: typeof by === 'string' ? by : by.name,
@@ -98,7 +98,7 @@ function assertStatus(order: Doc<'orders'>, allowed: Doc<'orders'>['status'][], 
 		throw new ConvexError(`Cannot ${action} while the request is "${order.status.replace(/_/g, ' ')}".`);
 }
 
-async function decorate(ctx: { db: any }, o: Doc<'orders'>) {
+export async function decorateOrder(ctx: { db: any }, o: Doc<'orders'>) {
 	const patient: Doc<'patients'> | null = await ctx.db.get(o.patientId);
 	const clinic: Doc<'clinics'> | null = o.clinicId ? await ctx.db.get(o.clinicId) : null;
 	return {
@@ -107,7 +107,7 @@ async function decorate(ctx: { db: any }, o: Doc<'orders'>) {
 		patientNo: patient?.patientNo ?? '',
 		patientEmail: patient?.email,
 		patientPhone: patient?.phone,
-		clinicName: clinic?.name ?? o.referringFacility ?? (o.source === 'walk_in' ? 'Walk-in' : '—'),
+		clinicName: clinic?.name ?? o.referringFacility ?? (o.source === 'walk_in' ? 'Walk-in' : o.source === 'hospital' ? 'GBridge General Hospital' : '—'),
 		clinicCode: clinic?.code
 	};
 }
@@ -140,7 +140,7 @@ export const list = query({
 		if (status === 'active') rows = rows.filter((o) => !['delivered', 'cancelled', 'rejected'].includes(o.status));
 		else if (status) rows = rows.filter((o) => o.status === status);
 		if (source) rows = rows.filter((o) => o.source === source);
-		return Promise.all(rows.slice(0, limit ?? 1000).map((o) => decorate(ctx, o)));
+		return Promise.all(rows.slice(0, limit ?? 1000).map((o) => decorateOrder(ctx, o)));
 	}
 });
 
@@ -173,7 +173,7 @@ export const get = query({
 		const released = isLab(viewer) || ['certified', 'delivered'].includes(order.status);
 		const settings = await getSettings(ctx);
 		return {
-			order: await decorate(ctx, order),
+			order: await decorateOrder(ctx, order),
 			patient,
 			clinic: clinic ? { _id: clinic._id, name: clinic.name, code: clinic.code, email: clinic.email, phone: clinic.phone, address: clinic.address, billingMode: clinic.billingMode } : null,
 			invoice,
@@ -461,7 +461,7 @@ export const collectSample = mutation({
 		const order = await loadOrder(ctx, id);
 		assertStatus(order, ['confirmed'], 'collect a sample');
 		const settings = await getSettings(ctx);
-		const settled = ['paid', 'waived', 'billed_to_clinic'].includes(order.paymentStatus);
+		const settled = ['paid', 'waived', 'billed_to_clinic', 'hospital_bill'].includes(order.paymentStatus);
 		if (settings.billing.requirePaymentBeforeProcessing && !settled && order.priority !== 'stat' && !override)
 			throw new ConvexError('Payment is outstanding. Record payment first, or tick "proceed without payment" (managers only).');
 		if (override && !settled && !['super_admin', 'lab_admin'].includes(viewer.role))

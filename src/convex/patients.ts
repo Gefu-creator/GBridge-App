@@ -8,6 +8,8 @@ import {
 	fullName,
 	ids,
 	isClinic,
+	isHospital,
+	isInternal,
 	isLab,
 	patientSearchText,
 	queueMessage,
@@ -74,7 +76,7 @@ export const list = query({
 		const viewer = await requireViewer(ctx, token);
 		let scopeClinic: Id<'clinics'> | undefined = undefined;
 		if (isClinic(viewer)) scopeClinic = viewer.clinicId;
-		else if (!isLab(viewer)) throw new ConvexError('Not allowed.');
+		else if (!isInternal(viewer)) throw new ConvexError('Not allowed.');
 		else scopeClinic = clinicId;
 
 		let rows: Doc<'patients'>[];
@@ -106,7 +108,7 @@ export const lookup = query({
 	args: { token: v.string(), term: v.string() },
 	handler: async (ctx, { token, term }) => {
 		const viewer = await requireViewer(ctx, token);
-		if (!isLab(viewer) && !isClinic(viewer)) return [];
+		if (!isInternal(viewer) && !isClinic(viewer)) return [];
 		const t = term.trim().toLowerCase();
 		if (t.length < 2) return [];
 		const rows = await ctx.db
@@ -146,12 +148,16 @@ export const get = query({
 			ctx.db.query('invoices').withIndex('by_patient', (q) => q.eq('patientId', p._id)).order('desc').collect()
 		]);
 		// Clinics only see their own referrals of this patient.
-		const visibleOrders = isClinic(viewer) ? orders.filter((o) => o.clinicId === viewer.clinicId) : orders;
+		const visibleOrders = isClinic(viewer)
+			? orders.filter((o) => o.clinicId === viewer.clinicId)
+			: !isLab(viewer) && isHospital(viewer)
+				? orders.filter((o) => o.source === 'hospital')
+				: orders;
 		const orderIds = new Set(visibleOrders.map((o) => o._id));
 		return {
 			patient: await decorate(ctx, p),
 			orders: visibleOrders,
-			encounters: isLab(viewer) || viewer.role === 'patient' ? encounters : [],
+			encounters: isInternal(viewer) || viewer.role === 'patient' ? encounters : [],
 			reports: reports.filter((r) => orderIds.has(r.orderId)),
 			invoices: invoices.filter((i) => orderIds.has(i.orderId))
 		};
@@ -175,6 +181,9 @@ export const create = mutation({
 		if (isClinic(viewer)) {
 			finalSource = 'partner';
 			finalClinic = viewer.clinicId;
+		} else if (!isLab(viewer) && isHospital(viewer)) {
+			finalSource = 'hospital';
+			finalClinic = undefined;
 		} else if (!isLab(viewer)) throw new ConvexError('Not allowed.');
 		if (finalSource === 'partner' && !finalClinic) throw new ConvexError('Select the referring partner clinic.');
 		if (finalSource === 'manual_referral' && !referringFacility?.trim())

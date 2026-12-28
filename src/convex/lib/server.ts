@@ -2,7 +2,7 @@ import { ConvexError } from 'convex/values';
 import type { MutationCtx, QueryCtx } from '../_generated/server';
 import type { Doc, Id } from '../_generated/dataModel';
 import { internal } from '../_generated/api';
-import { LAB_ROLES, CLINIC_ROLES, type Role } from './constants';
+import { LAB_ROLES, CLINIC_ROLES, HOSPITAL_ROLES, type Role } from './constants';
 
 export type Ctx = QueryCtx | MutationCtx;
 export type Viewer = Doc<'users'>;
@@ -133,17 +133,31 @@ export async function requireClinicUser(ctx: Ctx, token: string) {
 
 export const isLab = (v: Viewer) => LAB_ROLES.includes(v.role as Role);
 export const isClinic = (v: Viewer) => CLINIC_ROLES.includes(v.role as Role);
+/** Hospital workspace staff (super admins oversee it too). */
+export const isHospital = (v: Viewer) => HOSPITAL_ROLES.includes(v.role as Role) || v.role === 'super_admin';
+/** Enterprise staff who share the patient registry: lab and hospital. */
+export const isInternal = (v: Viewer) => isLab(v) || isHospital(v);
+
+/** Require a hospital workspace user, optionally limited to some roles. */
+export async function requireHospital(ctx: Ctx, token: string, roles?: readonly string[]) {
+	const viewer = await requireViewer(ctx, token);
+	if (!isHospital(viewer)) throw new ConvexError('This is only available to GBridge General Hospital staff.');
+	if (roles && !roles.includes(viewer.role))
+		throw new ConvexError('Your role does not allow this action. Ask the Medical Director to assign it.');
+	return viewer;
+}
 
 /** Can this viewer see this order? */
 export function canSeeOrder(viewer: Viewer, order: Doc<'orders'>) {
 	if (isLab(viewer)) return true;
+	if (isHospital(viewer)) return order.source === 'hospital';
 	if (isClinic(viewer)) return !!viewer.clinicId && order.clinicId === viewer.clinicId;
 	if (viewer.role === 'patient') return !!viewer.patientId && order.patientId === viewer.patientId;
 	return false;
 }
 
 export function canSeePatient(viewer: Viewer, patient: Doc<'patients'>) {
-	if (isLab(viewer)) return true;
+	if (isInternal(viewer)) return true;
 	if (isClinic(viewer)) return !!viewer.clinicId && patient.clinicId === viewer.clinicId;
 	if (viewer.role === 'patient') return viewer.patientId === patient._id;
 	return false;
@@ -179,7 +193,10 @@ export const ids = {
 	invoice: async (ctx: MutationCtx) =>
 		`INV-${new Date().getFullYear()}-${String(await nextSeq(ctx, 'invoice')).padStart(6, '0')}`,
 	report: async (ctx: MutationCtx) =>
-		`RPT-${ymd()}-${String(await nextSeq(ctx, 'report')).padStart(5, '0')}`
+		`RPT-${ymd()}-${String(await nextSeq(ctx, 'report')).padStart(5, '0')}`,
+	/** Hospital identifiers share one pattern: PREFIX-YYYY-000123. */
+	seq: async (ctx: MutationCtx, prefix: string, name: string, pad = 6) =>
+		`${prefix}-${new Date().getFullYear()}-${String(await nextSeq(ctx, name)).padStart(pad, '0')}`
 };
 
 /* ------------------------------------------------------------------ */

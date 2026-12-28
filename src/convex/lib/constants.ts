@@ -16,6 +16,12 @@ export const ROLES = {
 	radiologist: 'Consultant Radiologist',
 	receptionist: 'Front Desk Officer',
 	accountant: 'Accounts Officer',
+	hospital_admin: 'Medical Director / Hospital Admin',
+	doctor: 'Medical Officer (Doctor)',
+	nurse: 'Nursing Officer',
+	pharmacist: 'Pharmacist',
+	nhis_officer: 'NHIS / HMO Desk Officer',
+	records_officer: 'Health Records & Billing Officer',
 	clinic_admin: 'Clinic Administrator',
 	clinic_staff: 'Clinic Staff',
 	patient: 'Patient'
@@ -32,6 +38,7 @@ export const LAB_ROLES: Role[] = [
 	'accountant'
 ];
 export const CLINIC_ROLES: Role[] = ['clinic_admin', 'clinic_staff'];
+export const HOSPITAL_ROLES: Role[] = ['hospital_admin', 'doctor', 'nurse', 'pharmacist', 'nhis_officer', 'records_officer'];
 export const CERTIFIER_ROLES: Role[] = ['super_admin', 'lab_admin', 'lab_scientist', 'pathologist', 'radiologist'];
 export const ADMIN_ROLES: Role[] = ['super_admin', 'lab_admin'];
 
@@ -62,13 +69,15 @@ export const PAYMENT_STATUS = {
 	partial: { label: 'Partially Paid', tone: 'amber' },
 	paid: { label: 'Paid', tone: 'emerald' },
 	waived: { label: 'Waived', tone: 'slate' },
-	billed_to_clinic: { label: 'Billed to Clinic', tone: 'sky' }
+	billed_to_clinic: { label: 'Billed to Clinic', tone: 'sky' },
+	hospital_bill: { label: 'On Hospital Bill', tone: 'violet' }
 } as const;
 
 export const SOURCES = {
 	partner: 'Partner Clinic Referral',
 	manual_referral: 'Manual Referral (Non-partner)',
-	walk_in: 'Walk-in / Self-referred'
+	walk_in: 'Walk-in / Self-referred',
+	hospital: 'GBridge General Hospital'
 } as const;
 
 export const PRIORITIES = {
