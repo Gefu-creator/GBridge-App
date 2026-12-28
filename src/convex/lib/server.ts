@@ -1,0 +1,324 @@
+import { ConvexError } from 'convex/values';
+import type { MutationCtx, QueryCtx } from '../_generated/server';
+import type { Doc, Id } from '../_generated/dataModel';
+import { internal } from '../_generated/api';
+import { LAB_ROLES, CLINIC_ROLES, type Role } from './constants';
+
+export type Ctx = QueryCtx | MutationCtx;
+export type Viewer = Doc<'users'>;
+
+/* ------------------------------------------------------------------ */
+/* Crypto                                                              */
+/* ------------------------------------------------------------------ */
+
+const enc = new TextEncoder();
+
+function toHex(buf: ArrayBuffer | Uint8Array) {
+	return Array.from(buf instanceof Uint8Array ? buf : new Uint8Array(buf))
+		.map((b) => b.toString(16).padStart(2, '0'))
+		.join('');
+}
+
+export function randomToken(bytes = 32) {
+	const a = new Uint8Array(bytes);
+	crypto.getRandomValues(a);
+	return toHex(a);
+}
+
+export function randomCode(len = 8, alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789') {
+	const a = new Uint8Array(len);
+	crypto.getRandomValues(a);
+	return Array.from(a, (b) => alphabet[b % alphabet.length]).join('');
+}
+
+export function tempPassword() {
+	return `GB-${randomCode(4)}-${randomCode(4, '23456789')}`;
+}
+
+export async function hashPassword(password: string, salt: string) {
+	const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, [
+		'deriveBits'
+	]);
+	const bits = await crypto.subtle.deriveBits(
+		{ name: 'PBKDF2', salt: enc.encode(salt), iterations: 100_000, hash: 'SHA-256' },
+		key,
+		256
+	);
+	return toHex(bits);
+}
+
+export async function sha256Hex(value: string) {
+	return toHex(await crypto.subtle.digest('SHA-256', enc.encode(value)));
+}
+
+export const PASSWORD_MIN = 8;
+export function assertPasswordPolicy(password: string) {
+	if (password.length < PASSWORD_MIN)
+		throw new ConvexError(`Use at least ${PASSWORD_MIN} characters for your new password.`);
+	if (!/[A-Za-z]/.test(password) || !/\d/.test(password))
+		throw new ConvexError('Use a mix of letters and numbers in your new password.');
+}
+
+/** Strip credentials and 2FA secrets before a user document leaves the backend. */
+export function publicUser<T extends Doc<'users'>>(u: T) {
+	const {
+		passwordHash: _h,
+		salt: _s,
+		totpSecret: _t,
+		totpPendingSecret: _p,
+		totpLastStep: _l,
+		recoveryCodes,
+		...safe
+	} = u;
+	return { ...safe, totpEnabled: !!u.totpEnabled, recoveryCodesLeft: recoveryCodes?.length ?? 0 };
+}
+
+/** Sign a user out everywhere (optionally keeping one session). */
+export async function revokeSessions(ctx: MutationCtx, userId: Id<'users'>, keepToken?: string) {
+	const sessions = await ctx.db
+		.query('sessions')
+		.withIndex('by_user', (q) => q.eq('userId', userId))
+		.collect();
+	for (const s of sessions) if (s.token !== keepToken) await ctx.db.delete(s._id);
+}
+
+export async function hmacSha512Hex(secret: string, payload: string) {
+	const key = await crypto.subtle.importKey(
+		'raw',
+		enc.encode(secret),
+		{ name: 'HMAC', hash: 'SHA-512' },
+		false,
+		['sign']
+	);
+	return toHex(await crypto.subtle.sign('HMAC', key, enc.encode(payload)));
+}
+
+/* ------------------------------------------------------------------ */
+/* Session / authorization                                             */
+/* ------------------------------------------------------------------ */
+
+export async function getViewer(ctx: Ctx, token: string | undefined | null): Promise<Viewer | null> {
+	if (!token) return null;
+	const session = await ctx.db
+		.query('sessions')
+		.withIndex('by_token', (q) => q.eq('token', token))
+		.unique();
+	if (!session || session.expiresAt < Date.now()) return null;
+	const user = await ctx.db.get(session.userId);
+	if (!user || user.status !== 'active') return null;
+	return user;
+}
+
+export async function requireViewer(ctx: Ctx, token: string | undefined | null): Promise<Viewer> {
+	const viewer = await getViewer(ctx, token);
+	if (!viewer) throw new ConvexError('Your session has expired. Please sign in again.');
+	return viewer;
+}
+
+export async function requireRole(ctx: Ctx, token: string | undefined | null, roles: Role[]) {
+	const viewer = await requireViewer(ctx, token);
+	if (!roles.includes(viewer.role as Role)) {
+		throw new ConvexError('You do not have permission to perform this action.');
+	}
+	return viewer;
+}
+
+export const requireLab = (ctx: Ctx, token: string) => requireRole(ctx, token, LAB_ROLES);
+
+export async function requireClinicUser(ctx: Ctx, token: string) {
+	const viewer = await requireRole(ctx, token, CLINIC_ROLES);
+	if (!viewer.clinicId) throw new ConvexError('Your account is not linked to a clinic.');
+	return viewer as Viewer & { clinicId: Id<'clinics'> };
+}
+
+export const isLab = (v: Viewer) => LAB_ROLES.includes(v.role as Role);
+export const isClinic = (v: Viewer) => CLINIC_ROLES.includes(v.role as Role);
+
+/** Can this viewer see this order? */
+export function canSeeOrder(viewer: Viewer, order: Doc<'orders'>) {
+	if (isLab(viewer)) return true;
+	if (isClinic(viewer)) return !!viewer.clinicId && order.clinicId === viewer.clinicId;
+	if (viewer.role === 'patient') return !!viewer.patientId && order.patientId === viewer.patientId;
+	return false;
+}
+
+export function canSeePatient(viewer: Viewer, patient: Doc<'patients'>) {
+	if (isLab(viewer)) return true;
+	if (isClinic(viewer)) return !!viewer.clinicId && patient.clinicId === viewer.clinicId;
+	if (viewer.role === 'patient') return viewer.patientId === patient._id;
+	return false;
+}
+
+/* ------------------------------------------------------------------ */
+/* Sequential identifiers                                              */
+/* ------------------------------------------------------------------ */
+
+export async function nextSeq(ctx: MutationCtx, name: string) {
+	const row = await ctx.db
+		.query('counters')
+		.withIndex('by_name', (q) => q.eq('name', name))
+		.unique();
+	if (!row) {
+		await ctx.db.insert('counters', { name, value: 1 });
+		return 1;
+	}
+	await ctx.db.patch(row._id, { value: row.value + 1 });
+	return row.value + 1;
+}
+
+const ymd = (d = new Date()) => d.toISOString().slice(0, 10).replace(/-/g, '');
+
+export const ids = {
+	clinic: async (ctx: MutationCtx) => `GBC-${String(await nextSeq(ctx, 'clinic')).padStart(5, '0')}`,
+	patient: async (ctx: MutationCtx) =>
+		`GBP-${new Date().getFullYear()}-${String(await nextSeq(ctx, 'patient')).padStart(6, '0')}`,
+	order: async (ctx: MutationCtx) => {
+		await nextSeq(ctx, 'order');
+		return `LAB-ORD-${ymd()}-${randomCode(4, '0123456789ABCDEF')}`;
+	},
+	invoice: async (ctx: MutationCtx) =>
+		`INV-${new Date().getFullYear()}-${String(await nextSeq(ctx, 'invoice')).padStart(6, '0')}`,
+	report: async (ctx: MutationCtx) =>
+		`RPT-${ymd()}-${String(await nextSeq(ctx, 'report')).padStart(5, '0')}`
+};
+
+/* ------------------------------------------------------------------ */
+/* Settings                                                            */
+/* ------------------------------------------------------------------ */
+
+export const DEFAULT_SETTINGS = {
+	labProfile: {
+		name: 'GBridge Diagnostic Centers',
+		tagline: 'Precision diagnostics. Trusted results.',
+		address: '12 Admiralty Way, Lekki Phase 1, Lagos',
+		phone: '+234 800 000 0000',
+		email: 'results@gbridgelab.com',
+		whatsapp: '+234 800 000 0000',
+		mlscnLicense: 'MLSCN/LAB/2026/0001',
+		notificationEmail: 'operations@gbridgelab.com'
+	},
+	billing: {
+		currency: 'NGN',
+		invoiceDueDays: 3,
+		requirePaymentBeforeProcessing: true,
+		vatPercent: 0,
+		bankName: 'Access Bank',
+		accountName: 'GBridge Diagnostic Centers Ltd',
+		accountNumber: '0000000000'
+	},
+	delivery: {
+		autoDeliverOnCertify: true,
+		sendWhatsapp: true,
+		sendEmail: true
+	}
+};
+export type Settings = typeof DEFAULT_SETTINGS;
+
+export async function getSettings(ctx: Ctx): Promise<Settings> {
+	const rows = await ctx.db.query('settings').collect();
+	const out: Record<string, unknown> = structuredClone(DEFAULT_SETTINGS);
+	for (const r of rows) out[r.key] = { ...(out[r.key] as object), ...(r.value as object) };
+	return out as Settings;
+}
+
+export const siteUrl = () => (process.env.SITE_URL ?? 'http://localhost:5173').replace(/\/$/, '');
+
+/* ------------------------------------------------------------------ */
+/* Audit, notifications and outbound messaging                         */
+/* ------------------------------------------------------------------ */
+
+export async function audit(
+	ctx: MutationCtx,
+	actor: Viewer | null,
+	action: string,
+	entity: string,
+	entityId?: string,
+	detail?: string
+) {
+	await ctx.db.insert('auditLogs', {
+		actorId: actor?._id,
+		actorName: actor?.name ?? 'System',
+		action,
+		entity,
+		entityId,
+		detail
+	});
+}
+
+type Note = { title: string; body: string; kind: string; link?: string };
+
+async function notifyUsers(ctx: MutationCtx, users: Doc<'users'>[], note: Note) {
+	for (const u of users) {
+		if (u.status !== 'active') continue;
+		await ctx.db.insert('notifications', { userId: u._id, read: false, ...note });
+	}
+}
+
+export async function notifyLab(ctx: MutationCtx, note: Note, roles: Role[] = LAB_ROLES) {
+	const users: Doc<'users'>[] = [];
+	for (const role of roles) {
+		users.push(
+			...(await ctx.db
+				.query('users')
+				.withIndex('by_role', (q) => q.eq('role', role))
+				.collect())
+		);
+	}
+	await notifyUsers(ctx, users, note);
+}
+
+export async function notifyClinic(ctx: MutationCtx, clinicId: Id<'clinics'> | undefined, note: Note) {
+	if (!clinicId) return;
+	const users = await ctx.db
+		.query('users')
+		.withIndex('by_clinic', (q) => q.eq('clinicId', clinicId))
+		.collect();
+	await notifyUsers(ctx, users, note);
+}
+
+export async function notifyPatient(ctx: MutationCtx, patientId: Id<'patients'>, note: Note) {
+	const users = await ctx.db
+		.query('users')
+		.withIndex('by_patient', (q) => q.eq('patientId', patientId))
+		.collect();
+	await notifyUsers(ctx, users, note);
+}
+
+export async function queueMessage(
+	ctx: MutationCtx,
+	msg: {
+		channel: 'email' | 'whatsapp';
+		to: string | undefined | null;
+		subject?: string;
+		body: string;
+		link?: string;
+		kind: string;
+		orderId?: Id<'orders'>;
+	}
+) {
+	if (!msg.to) return null;
+	const { to, ...rest } = msg;
+	const id = await ctx.db.insert('messages', { ...rest, to, status: 'queued' });
+	await ctx.scheduler.runAfter(0, internal.messaging.dispatch, { messageId: id });
+	return id;
+}
+
+export const fullName = (p: Pick<Doc<'patients'>, 'firstName' | 'lastName' | 'otherNames'>) =>
+	[p.firstName, p.otherNames, p.lastName].filter(Boolean).join(' ');
+
+export const naira = (n: number) =>
+	`₦${n.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+export function patientSearchText(p: {
+	firstName: string;
+	lastName: string;
+	otherNames?: string;
+	patientNo: string;
+	phone: string;
+	email?: string;
+}) {
+	return [p.firstName, p.otherNames, p.lastName, p.patientNo, p.phone, p.email]
+		.filter(Boolean)
+		.join(' ')
+		.toLowerCase();
+}
