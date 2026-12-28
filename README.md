@@ -1,6 +1,6 @@
 # GBridge Diagnostic Centers — Laboratory Management System
 
-Referral-first LIMS and electronic reporting for GBridge Diagnostic Centers: partner-clinic referrals, manual referrals from non-partner facilities, walk-in patients, flexible partner discounts, invoicing and payments, professionally certified reports delivered to the clinic dashboard, the patient's WhatsApp and email, and as a verifiable PDF.
+Referral-first LIMS and electronic reporting for GBridge Diagnostic Centers, plus a full **GBridge General Hospital** workspace (out-patients, in-patients, pharmacy, billing and NHIS / HMO insurance) that sends its investigations straight to the lab. The LIMS covers partner-clinic referrals, manual referrals from non-partner facilities, walk-in patients, flexible partner discounts, invoicing and payments, professionally certified reports delivered to the clinic dashboard, the patient's WhatsApp and email, and as a verifiable PDF.
 
 **Stack:** SvelteKit 3 (Svelte 5 runes) · Convex (database, functions, scheduler, HTTP actions) · Tailwind CSS 4 · Cloudflare Workers (adapter-cloudflare) · jsPDF · Resend (email) · WhatsApp Cloud API · Paystack.
 
@@ -32,6 +32,23 @@ Demo accounts (local demo data only — never use in production). The sign-in pa
 | Partner clinic admin | admin@medirest.ng / admin@lifespring.ng | Clinic@12345 |
 | Patient | amaka.obi@example.com | Patient@12345 |
 
+**Hospital demo data.** After the lab demo data is loaded, run:
+
+```bash
+npx convex run hospital/seed:demo
+```
+
+It adds the hospital tariff, 6 wards with 36 beds, 22 pharmacy items (some low or close to expiry), NHIA, a state scheme and two HMOs with plans, insured patients, today's OPD queue, two admissions, prescriptions, pre-authorisations, claims at every stage, capitation, tasks and this week's duty roster. Hospital accounts (local demo data only):
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Medical Director / hospital admin | md@gbridgehospital.com | Hospital@12345 |
+| Doctor | doctor@gbridgehospital.com / doctor2@gbridgehospital.com | Doctor@12345 |
+| Nurse | nurse@gbridgehospital.com | Nurse@12345 |
+| Pharmacist | pharmacist@gbridgehospital.com | Pharma@12345 |
+| NHIS officer | nhis@gbridgehospital.com | Nhis@12345 |
+| Records / front desk | records@gbridgehospital.com | Records@12345 |
+
 Without provider keys, emails and WhatsApp messages are recorded as **simulated** in the Message Outbox, and payments run in **sandbox mode** (no card is charged). Everything else works end to end.
 
 ### Useful scripts
@@ -55,6 +72,7 @@ Without provider keys, emails and WhatsApp messages are recorded as **simulated*
 | Admin console | `/admin` | Super admin, lab manager | Users & roles, password resets, audit trail, lab profile/billing/delivery settings, integration status |
 | Clinic | `/clinic` | Partner clinic users | Referral dashboard, refer a patient, patients, certified results, doctors & nurses, partner discounts (read-only), invoices, clinic profile & team |
 | Patient | `/patient` | Patients | Health dashboard, test progress, certified reports + PDF, invoices with in-app payment, profile |
+| General Hospital | `/hospital` | Medical director, doctors, nurses, pharmacists, NHIS officers, records (super admin too) | See below |
 
 Every portal shares the same shell: collapsible gradient sidebar, mobile drawer, live badges, notification bell and account menu. Sign-in redirects each role to its own portal. First sign-in with a temporary password forces a password change.
 
@@ -92,9 +110,33 @@ GBridge sets discounts per partner clinic as a **percentage** or a **fixed Naira
 - Optional expiry date and label. Clinics see their rules on their dashboard and the savings on every quote, invoice and dashboard.
 - Lab managers can override per request (one-off adjustments) before confirmation.
 
+## General Hospital workspace
+
+A separate workspace at `/hospital` with its own sidebar, dashboards and roles. It shares patient records with the lab, so every investigation a doctor orders becomes a lab request and the certified result comes back to the visit or admission.
+
+| Module | Path | What it does |
+| --- | --- | --- |
+| Overview | `/hospital` | Today's OPD load, bed occupancy, collections, NHIS receivables, 7-day visits, payer mix, live queue and ward occupancy |
+| Appointments | `/hospital/appointments` | All / cancelled / rescheduled tabs, status counts, booking with a per-doctor clash check, reschedule, cancel, no-show, check-in |
+| Out-patients (OPD) | `/hospital/opd`, `/opd/history`, `/opd/{id}` | Check-in with payer and eligibility, queue numbers, triage (vitals + urgency, emergencies first), consultation (complaint, history, examination, ICD-10 diagnoses, plan), notes, prescriptions, lab requests, admit, complete |
+| In-patients (IPD) | `/hospital/ipd`, `/ipd/admissions`, `/ipd/wards`, `/ipd/{id}` | Live bed board, admissions (insured admissions need a PA code), ward rounds and nursing notes with a vitals chart, medication orders, investigations, bed transfer (bills the previous ward), discharge summary (bills bed days + nursing care, bed goes to cleaning), ward and bed setup |
+| Patients | `/hospital/patients`, `/patients/{id}` | Registration and a full chart: visits, admissions, prescriptions, results, bills, notes, appointments, insurance cover, outstanding balance |
+| Lab Management | `/hospital/labs`, `/labs/new`, `/labs/{id}` | Completed / in progress / pending counts, regular vs visiting patients, lab vs imaging, new test requests (staff or visiting doctor), charged to the hospital bill |
+| Pharmacy | `/hospital/pharmacy/prescriptions`, `/prescriptions/new`, `/inventory` | Prescription form (frequency × days suggests the quantity), dispensing with stock and allergy checks (blocks expired batches) that bills the patient; inventory with stock value, expected profit, low-stock and expiry alerts, restock, transfer to departments, write-offs, stock history, department stock and stock requests |
+| NHIS & Insurance | `/hospital/nhis`, `/enrolees`, `/preauth`, `/claims`, `/capitation`, `/hmos` | Receivables aging and claims pipeline; eligibility check by enrolee number (dates, status, primary facility, annual limit, dependants); enrolment of principals and dependants; PA requests and HMO decisions; claims from finished visits / discharged admissions, batch submission, vetting, queries, approval, part / full payment, printable claim form; capitation expected vs received; insurers and plans (coverage, co-pays, capitation rate, PA threshold, annual limit) |
+| Billing & Cashier | `/hospital/billing` | One running bill per visit or admission, insured lines split into insurer share and patient co-pay, payments, walk-in service bills, voids (admin) |
+| e-Shift | `/hospital/shifts` | Weekly duty roster by department, assign shifts, clock in / out, absence |
+| Tasks | `/hospital/tasks` | Board of to do / in progress / done with assignee, priority, due time and linked patient |
+| Service Mgt | `/hospital/services` | Hospital tariff with NHIS tariff and cover flag |
+| Org Mgt | `/hospital/staff` | Staff accounts, roles, departments, licences, 2FA status, on-duty status, suspend / re-activate |
+
+A claimed bill is frozen: later charges for the same visit or admission go on a new bill, so nothing slips past the claim.
+
 ## Unique IDs
 
 Clinics `GBC-00001` · Patients `GBP-2026-000001` · Requests `LAB-ORD-YYYYMMDD-XXXX` · Invoices `INV-2026-000001` · Reports `RPT-YYYYMMDD-00001` + a 10-character verification code.
+
+Hospital: visits `OPD-2026-000001` · admissions `ADM-2026-000001` · prescriptions `RX-2026-000001` · bills `HB-2026-000001` · claims `CLM-2026-000001` · PA requests `PAR-2026-00001` · appointments, stock requests and receipts likewise.
 
 ## Architecture
 
@@ -111,13 +153,17 @@ src/
     orders.ts             Request lifecycle, results, certification, delivery
     clinics.ts patients.ts discounts.ts billing.ts reports.ts admin.ts dashboard.ts catalog.ts messaging.ts
     http.ts               Paystack webhook (HMAC-SHA512 verified)
+    lib/hospital.ts       Hospital vocabularies (departments, triage, wards, drugs, payers, NHIS schemes, claim states …)
+    lib/hospitalServer.ts Insurance cover lookup, insurer / patient split, running bills
+    hospital/             common (dashboard, chart, staff) · opd · ipd · pharmacy · labs · billing · nhis · ops (tasks, roster) · seed
   lib/
     components/ui         Design-system primitives (Modal, StatCard, Tabs, charts …)
     components/domain     Feature components (OrderForm, OrderDetail, ResultEntry, ReportView, ClinicForm, DiscountManager …)
+    components/hospital   PayerFields, VitalsFields, BillCard, PrescriptionForm, LabRequestForm, AdmitModal …
     components/layout     AppShell and Logo
     utils/pdf.ts          Report and invoice PDFs (letterhead, tables, QR verification)
     nav.ts                Navigation for every portal
-  routes/                 Public pages + /lab, /admin, /clinic, /patient route trees
+  routes/                 Public pages + /lab, /admin, /clinic, /patient, /hospital route trees
   env.ts                  SvelteKit 3 explicit environment variables (PUBLIC_CONVEX_URL)
 ```
 
@@ -161,9 +207,17 @@ src/
 
 ### Commercial
 - **Clinic statements**: monthly statements and aging for post-paid partners, credit limits and auto-suspension.
-- **HMO / insurance billing**: payer, authorisation codes, claim export.
+- **NHIA e-claims integration**: submit claims and check eligibility through the NHIA / HMO APIs instead of recording decisions by hand.
 - **Commission and rebate reports** per partner. Discount effectiveness analytics.
 - **Test packages / wellness bundles** with their own pricing and online booking for patients, plus home sample collection scheduling.
+
+### Hospital
+- **Import** (from the reference design): bulk import of patients, enrolees and opening stock from CSV / Excel.
+- **Voice device** (from the reference design): dictate consultation notes and ward rounds, transcribed into the visit.
+- **Medication administration record (eMAR)** for ward nurses, with due / given / missed doses.
+- **Theatre and maternity**: theatre booking and operation notes; antenatal booklet, partograph and delivery records.
+- **Referral letters** and discharge summary PDFs; patient-facing visit summaries on the patient portal.
+- **Pharmacy procurement**: suppliers, purchase orders and goods received notes feeding restock.
 
 ### Experience
 - **Offline-tolerant front desk** (PWA) for unreliable connectivity.
