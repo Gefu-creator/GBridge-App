@@ -190,6 +190,17 @@ export default defineSchema({
 		.index('by_token', ['token'])
 		.index('by_user', ['userId']),
 
+	// Failed sign-ins per email address, for account lockout.
+	signInThrottle: defineTable({
+		email: v.string(),
+		failures: v.number(),
+		firstFailureAt: v.number(),
+		lockedUntil: v.optional(v.number()),
+		updatedAt: v.number()
+	})
+		.index('by_email', ['email'])
+		.index('by_updated', ['updatedAt']),
+
 	// Single-use password reset links. Only the SHA-256 hash of the token is stored.
 	passwordResets: defineTable({
 		userId: v.id('users'),

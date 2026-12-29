@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { useConvexClient, useQuery } from 'convex-svelte';
-	import { Building, Receipt, Send } from '@lucide/svelte';
+	import { Building, Receipt, Send, ShieldCheck } from '@lucide/svelte';
+	import { useViewer } from '#lib/viewer.svelte.ts';
 	import { api } from '#lib/convex.ts';
 	import { tok, withToken } from '#lib/stores/session.svelte.ts';
 	import { toast } from '#lib/stores/toast.svelte.ts';
@@ -9,6 +10,7 @@
 	import Loading from '#lib/components/ui/Loading.svelte';
 
 	const client = useConvexClient();
+	const viewer = useViewer();
 	const q = useQuery(api.admin.settings, () => withToken());
 	type S = NonNullable<typeof q.data>;
 	let s = $state<S | null>(null);
@@ -17,7 +19,7 @@
 	});
 	let busy = $state('');
 
-	async function save(key: 'labProfile' | 'billing' | 'delivery') {
+	async function save(key: 'labProfile' | 'billing' | 'delivery' | 'security') {
 		if (!s) return;
 		busy = key;
 		try {
@@ -79,5 +81,16 @@
 			</div>
 			<button class="btn btn-primary mt-5" disabled={busy === 'delivery'}>Save delivery</button>
 		</form>
+		{#if viewer().role === 'super_admin'}
+			<form class="card card-pad" onsubmit={(e) => (e.preventDefault(), save('security'))}>
+				<p class="section-title flex items-center gap-2"><ShieldCheck size={18} class="text-rose-500" /> Sign-in security</p>
+				<label class="mt-4 flex items-start gap-3 text-sm">
+					<input type="checkbox" class="mt-1" bind:checked={s.security.requireTwoFactor} />
+					<span><b>Require two-step sign-in for sensitive roles</b><span class="block text-xs text-slate-500">Administrators, lab certifiers, the Medical Director and NHIS officers must set up an authenticator app before they can continue. Turning this off lowers protection for patient records.</span></span>
+				</label>
+				<p class="mt-3 text-xs text-slate-500">Sign-in always locks for 15 minutes after 5 wrong passwords or codes.</p>
+				<button class="btn btn-primary mt-5" disabled={busy === 'security'}>Save security</button>
+			</form>
+		{/if}
 	</div>
 {/if}

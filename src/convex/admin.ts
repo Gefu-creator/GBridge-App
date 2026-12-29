@@ -4,6 +4,7 @@ import { ADMIN_ROLES, LAB_ROLES } from './lib/constants';
 import { createAccount } from './lib/accounts';
 import { audit, getSettings, hashPassword, publicUser, queueMessage, randomToken, requireRole, revokeSessions, siteUrl, tempPassword } from './lib/server';
 import { roleV } from './schema';
+import { clearFailures, lockedUntil } from './lib/signInThrottle';
 
 export const users = query({
 	args: { token: v.string(), scope: v.optional(v.union(v.literal('lab'), v.literal('clinic'), v.literal('patient'))) },
@@ -22,7 +23,7 @@ export const users = query({
 		return Promise.all(
 			filtered.map(async (u) => {
 				const clinic = u.clinicId ? await ctx.db.get(u.clinicId) : null;
-				return { ...publicUser(u), clinicName: clinic?.name };
+				return { ...publicUser(u), clinicName: clinic?.name, lockedUntil: await lockedUntil(ctx, u.email) };
 			})
 		);
 	}
@@ -101,6 +102,7 @@ export const resetPassword = mutation({
 		const salt = randomToken(16);
 		await ctx.db.patch(id, { salt, passwordHash: await hashPassword(password, salt), mustChangePassword: true });
 		await revokeSessions(ctx, id);
+		await clearFailures(ctx, user.email);
 		if (send)
 			await queueMessage(ctx, {
 				channel: 'email',
@@ -148,6 +150,19 @@ export const resetTwoFactor = mutation({
 	}
 });
 
+/** Lift a sign-in lock early, once the person's identity is confirmed. */
+export const unlockUser = mutation({
+	args: { token: v.string(), id: v.id('users') },
+	handler: async (ctx, { token, id }) => {
+		const viewer = await requireRole(ctx, token, ADMIN_ROLES);
+		const user = await ctx.db.get(id);
+		if (!user) throw new ConvexError('User not found.');
+		if (user.role === 'super_admin' && viewer.role !== 'super_admin') throw new ConvexError('Not allowed.');
+		await clearFailures(ctx, user.email);
+		await audit(ctx, viewer, 'unlock_sign_in', 'users', id);
+	}
+});
+
 export const auditLogs = query({
 	args: { token: v.string(), entity: v.optional(v.string()), limit: v.optional(v.number()) },
 	handler: async (ctx, { token, entity, limit }) => {
@@ -166,13 +181,15 @@ export const settings = query({
 });
 
 export const saveSettings = mutation({
-	args: { token: v.string(), key: v.union(v.literal('labProfile'), v.literal('billing'), v.literal('delivery')), value: v.any() },
+	args: { token: v.string(), key: v.union(v.literal('labProfile'), v.literal('billing'), v.literal('delivery'), v.literal('security')), value: v.any() },
 	handler: async (ctx, { token, key, value }) => {
-		const viewer = await requireRole(ctx, token, ADMIN_ROLES);
+		// Security rules are for the super administrator alone.
+		const viewer = await requireRole(ctx, token, key === 'security' ? ['super_admin'] : ADMIN_ROLES);
+		if (key === 'security' && typeof value?.requireTwoFactor !== 'boolean') throw new ConvexError('Invalid security setting.');
 		const row = await ctx.db.query('settings').withIndex('by_key', (q) => q.eq('key', key)).unique();
 		if (row) await ctx.db.patch(row._id, { value });
 		else await ctx.db.insert('settings', { key, value });
-		await audit(ctx, viewer, 'update_settings', 'settings', key);
+		await audit(ctx, viewer, 'update_settings', 'settings', key, key === 'security' ? `Require two-step sign-in: ${value.requireTwoFactor ? 'on' : 'off'}` : undefined);
 	}
 });
 

@@ -70,6 +70,8 @@
 			busy = false;
 		}
 	}
+	const unlock = (id: Id<'users'>, name: string) =>
+		client.mutation(api.hospital.common.unlockStaff, { token: tok(), id }).then(() => toast.success(`${name} can try signing in again`)).catch((e) => toast.error(e));
 	const setStatus = (id: Id<'users'>, status: 'active' | 'suspended') =>
 		client.mutation(api.hospital.common.updateStaff, { token: tok(), id, status }).then(() => toast.success(status === 'active' ? 'Account re-activated' : 'Account suspended')).catch((e) => toast.error(e));
 </script>
@@ -103,7 +105,7 @@
 							<td class="text-sm">{ROLES[u.role as Role]}{#if u.title}<p class="text-[11px] text-slate-400">{u.title}</p>{/if}</td>
 							<td class="text-sm">{u.department ?? '—'}{#if u.specialty}<p class="text-[11px] text-slate-400">{u.specialty}</p>{/if}</td>
 							<td class="mono text-xs">{u.licenseNo ? `${u.council ?? ''} ${u.licenseNo}` : '—'}</td>
-							<td>{#if u.totpEnabled}<Badge tone="emerald">2FA on</Badge>{:else}<Badge tone="slate">Password only</Badge>{/if}</td>
+							<td>{#if u.totpEnabled}<Badge tone="emerald">2FA on</Badge>{:else}<Badge tone="slate">Password only</Badge>{/if}{#if u.lockedUntil}<Badge tone="rose" class="ml-1">Locked</Badge>{/if}</td>
 							<td>
 								<Badge tone={u.status === 'active' ? 'emerald' : 'rose'}>{u.status}</Badge>
 								{#if u.onDuty}<Badge tone="amber" dot>On duty · {SHIFT_TYPES[u.onDuty].label}</Badge>{/if}
@@ -111,6 +113,7 @@
 							{#if isAdmin}
 								<td class="text-right whitespace-nowrap">
 									<button class="btn btn-ghost p-2" aria-label="Edit" onclick={() => { editing = u; ed = { department: u.department ?? HOSPITAL_DEPARTMENTS[0], title: u.title ?? '', specialty: u.specialty ?? '' }; }}><Pencil size={15} /></button>
+									{#if u.lockedUntil}<button class="btn btn-ghost btn-sm" onclick={() => unlock(u._id, u.name)}>Unlock</button>{/if}
 									{#if u._id !== viewer()._id}
 										{#if u.status === 'active'}<button class="btn btn-ghost btn-sm text-rose-600" onclick={() => confirm(`Suspend ${u.name}? They will be signed out.`) && setStatus(u._id, 'suspended')}>Suspend</button>
 										{:else}<button class="btn btn-ghost btn-sm" onclick={() => setStatus(u._id, 'active')}>Re-activate</button>{/if}

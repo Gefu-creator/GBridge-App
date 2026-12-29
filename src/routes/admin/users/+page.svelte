@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { useConvexClient, useQuery } from 'convex-svelte';
-	import { KeyRound, Pencil, ShieldCheck, ShieldOff, UserPlus } from '@lucide/svelte';
+	import { KeyRound, LockOpen, Pencil, ShieldCheck, ShieldOff, UserPlus } from '@lucide/svelte';
 	import { api, type Id } from '#lib/convex.ts';
 	import { tok, withToken } from '#lib/stores/session.svelte.ts';
 	import { toast } from '#lib/stores/toast.svelte.ts';
@@ -73,6 +73,14 @@
 			toast.error(err);
 		}
 	}
+	async function unlock(u: { _id: string; name: string }) {
+		try {
+			await client.mutation(api.admin.unlockUser, { token: tok(), id: u._id as Id<'users'> });
+			toast.success('Account unlocked', `${u.name} can try signing in again.`);
+		} catch (err) {
+			toast.error(err);
+		}
+	}
 	async function reset(u: { _id: string; name: string }) {
 		if (!confirm(`Reset the password for ${u.name}? A new temporary password will be generated and sent to them.`)) return;
 		try {
@@ -109,10 +117,11 @@
 						<td><div class="flex items-center gap-3"><Avatar name={u.name} size="sm" /><div><p class="font-semibold">{u.name}</p><p class="text-xs text-slate-500">{u.email}</p></div></div></td>
 						<td><p>{ROLES[u.role]}</p>{#if u.title}<p class="text-xs text-slate-500">{u.title}</p>{/if}</td>
 						{#if scope === 'lab'}<td class="mono text-xs">{u.licenseNo ? `${u.council ?? ''} ${u.licenseNo}` : '—'}</td>{:else if scope === 'clinic'}<td>{u.clinicName ?? '—'}</td>{/if}
-						<td><Badge tone={u.status === 'active' ? 'emerald' : 'rose'} dot>{u.status}</Badge>{#if u.mustChangePassword}<Badge tone="amber" class="ml-1">temp password</Badge>{/if}{#if u.totpEnabled}<span class="ml-1 inline-flex align-middle text-emerald-600" title="Two-step sign-in on"><ShieldCheck size={15} /></span>{/if}</td>
+						<td><Badge tone={u.status === 'active' ? 'emerald' : 'rose'} dot>{u.status}</Badge>{#if u.mustChangePassword}<Badge tone="amber" class="ml-1">temp password</Badge>{/if}{#if u.lockedUntil}<Badge tone="rose" class="ml-1">locked</Badge>{/if}{#if u.totpEnabled}<span class="ml-1 inline-flex align-middle text-emerald-600" title="Two-step sign-in on"><ShieldCheck size={15} /></span>{/if}</td>
 						<td class="text-slate-500">{u.lastLoginAt ? ago(u.lastLoginAt) : 'Never'}</td>
 						<td class="text-right whitespace-nowrap">
 							<button class="btn btn-ghost btn-sm" onclick={() => (editing = { id: u._id, name: u.name, role: u.role, status: u.status, title: u.title ?? '', council: u.council ?? '', licenseNo: u.licenseNo ?? '' })}><Pencil size={14} /></button>
+							{#if u.lockedUntil}<button class="btn btn-ghost btn-sm" onclick={() => unlock(u)}><LockOpen size={14} /> Unlock</button>{/if}
 							<button class="btn btn-ghost btn-sm" onclick={() => reset(u)}><KeyRound size={14} /> Reset</button>
 							{#if isSuper && u.totpEnabled && u._id !== viewer()._id}<button class="btn btn-ghost btn-sm text-rose-600" onclick={() => resetTwoFactor(u)} title="Turn off two-step sign-in"><ShieldOff size={14} /> 2FA</button>{/if}
 						</td>

@@ -6,6 +6,7 @@ import { H_ADMIN, HOSPITAL_DEPARTMENTS, HOSPITAL_NAME } from '../lib/hospital';
 import { createAccount } from '../lib/accounts';
 import { audit, publicUser, queueMessage, requireHospital, siteUrl } from '../lib/server';
 import { patientBrief } from '../lib/hospitalServer';
+import { clearFailures, lockedUntil } from '../lib/signInThrottle';
 import { liveEnrolments, outstandingClaims, owed } from '../lib/hospitalStats';
 
 const startOfDay = (t = Date.now()) => {
@@ -38,9 +39,14 @@ export const directory = query({
 		for (const r of HOSPITAL_ROLES) out.push(...(await ctx.db.query('users').withIndex('by_role', (q) => q.eq('role', r)).collect()));
 		const today = new Date().toISOString().slice(0, 10);
 		const shifts = await ctx.db.query('shifts').withIndex('by_date', (q) => q.eq('date', today)).collect();
-		return out
-			.map((u) => ({ ...publicUser(u), onDuty: shifts.find((s) => s.staffId === u._id && s.status === 'checked_in')?.shift ?? null }))
-			.sort((a, b) => a.name.localeCompare(b.name));
+		const rows = await Promise.all(
+			out.map(async (u) => ({
+				...publicUser(u),
+				lockedUntil: await lockedUntil(ctx, u.email),
+				onDuty: shifts.find((s) => s.staffId === u._id && s.status === 'checked_in')?.shift ?? null
+			}))
+		);
+		return rows.sort((a, b) => a.name.localeCompare(b.name));
 	}
 });
 
@@ -93,6 +99,18 @@ export const updateStaff = mutation({
 		if (u._id === viewer._id && patch.status === 'suspended') throw new ConvexError('You cannot suspend your own account.');
 		await ctx.db.patch(id, Object.fromEntries(Object.entries(patch).filter(([, val]) => val !== undefined)));
 		await audit(ctx, viewer, 'update_staff', 'users', id, JSON.stringify(patch));
+	}
+});
+
+/** Lift a sign-in lock early for a hospital staff member. */
+export const unlockStaff = mutation({
+	args: { token: v.string(), id: v.id('users') },
+	handler: async (ctx, { token, id }) => {
+		const viewer = await requireHospital(ctx, token, H_ADMIN);
+		const u = await ctx.db.get(id);
+		if (!u || !HOSPITAL_ROLES.includes(u.role as Role)) throw new ConvexError('Staff member not found.');
+		await clearFailures(ctx, u.email);
+		await audit(ctx, viewer, 'unlock_sign_in', 'users', id);
 	}
 });
 

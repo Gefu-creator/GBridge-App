@@ -9,10 +9,14 @@
 	import Modal from '../ui/Modal.svelte';
 	import Badge from '../ui/Badge.svelte';
 
+	/** Called when the recovery codes have been saved and the dialog closes. */
+	let { ondone }: { ondone?: () => void } = $props();
+
 	const client = useConvexClient();
 	const viewer = useViewer();
 	const enabled = $derived(viewer().twoFactorEnabled);
 	const codesLeft = $derived(viewer().recoveryCodesLeft);
+	const required = $derived(viewer().twoFactorRequired);
 
 	type Stage = 'scan' | 'codes';
 	let setupOpen = $state(false);
@@ -117,11 +121,13 @@
 		URL.revokeObjectURL(url);
 	}
 	function closeSetup() {
+		const finished = stage === 'codes' && saved;
 		setupOpen = false;
 		codes = [];
 		secret = '';
 		qr = '';
 		error = '';
+		if (finished) ondone?.();
 	}
 </script>
 
@@ -137,8 +143,9 @@
 		</p>
 		<div class="grid gap-2 sm:grid-cols-2">
 			<button class="btn btn-outline btn-sm" onclick={() => ((regenOpen = true), (code = ''), (error = ''))}><RefreshCw size={14} /> New recovery codes</button>
-			<button class="btn btn-ghost btn-sm text-rose-600" onclick={() => ((disableOpen = true), (password = ''), (error = ''))}><ShieldOff size={14} /> Turn off</button>
+			{#if !required}<button class="btn btn-ghost btn-sm text-rose-600" onclick={() => ((disableOpen = true), (password = ''), (error = ''))}><ShieldOff size={14} /> Turn off</button>{/if}
 		</div>
+		{#if required}<p class="text-xs text-slate-500">Your role requires two-step sign-in, so it stays on.</p>{/if}
 	{:else}
 		<p class="text-sm text-slate-600">Protect patient data even if your password leaks: after your password, you’ll also enter a 6-digit code from an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, 1Password, Authy…).</p>
 		<button class="btn btn-navy w-full" onclick={startSetup} disabled={busy}><Smartphone size={16} /> Turn on two-step sign-in</button>

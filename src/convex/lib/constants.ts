@@ -41,6 +41,12 @@ export const CLINIC_ROLES: Role[] = ['clinic_admin', 'clinic_staff'];
 export const HOSPITAL_ROLES: Role[] = ['hospital_admin', 'doctor', 'nurse', 'pharmacist', 'nhis_officer', 'records_officer'];
 export const CERTIFIER_ROLES: Role[] = ['super_admin', 'lab_admin', 'lab_scientist', 'pathologist', 'radiologist'];
 export const ADMIN_ROLES: Role[] = ['super_admin', 'lab_admin'];
+/**
+ * Roles that must use two-step sign-in (unless a super admin turns the rule
+ * off): administrators, anyone who certifies results, the Medical Director and
+ * the NHIS desk.
+ */
+export const TWO_FACTOR_ROLES: Role[] = ['super_admin', 'lab_admin', 'lab_scientist', 'pathologist', 'radiologist', 'hospital_admin', 'nhis_officer'];
 
 export const ORDER_STATUS = {
 	requested: { label: 'Requested', tone: 'amber' },

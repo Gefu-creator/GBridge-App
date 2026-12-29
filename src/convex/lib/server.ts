@@ -2,7 +2,7 @@ import { ConvexError } from 'convex/values';
 import type { MutationCtx, QueryCtx } from '../_generated/server';
 import type { Doc, Id } from '../_generated/dataModel';
 import { internal } from '../_generated/api';
-import { LAB_ROLES, CLINIC_ROLES, HOSPITAL_ROLES, type Role } from './constants';
+import { LAB_ROLES, CLINIC_ROLES, HOSPITAL_ROLES, TWO_FACTOR_ROLES, type Role } from './constants';
 
 export type Ctx = QueryCtx | MutationCtx;
 export type Viewer = Doc<'users'>;
@@ -97,7 +97,7 @@ export async function hmacSha512Hex(secret: string, payload: string) {
 /* Session / authorization                                             */
 /* ------------------------------------------------------------------ */
 
-export async function getViewer(ctx: Ctx, token: string | undefined | null): Promise<Viewer | null> {
+export async function getSessionUser(ctx: Ctx, token: string | undefined | null): Promise<Viewer | null> {
 	if (!token) return null;
 	const session = await ctx.db
 		.query('sessions')
@@ -109,9 +109,34 @@ export async function getViewer(ctx: Ctx, token: string | undefined | null): Pro
 	return user;
 }
 
+/** Is two-step sign-in compulsory for this user's role? */
+export async function twoFactorRequired(ctx: Ctx, user: Viewer) {
+	if (!TWO_FACTOR_ROLES.includes(user.role as Role)) return false;
+	const row = await ctx.db.query('settings').withIndex('by_key', (q) => q.eq('key', 'security')).unique();
+	return (row?.value as { requireTwoFactor?: boolean } | undefined)?.requireTwoFactor ?? DEFAULT_SETTINGS.security.requireTwoFactor;
+}
+
+export const needsTwoFactorSetup = async (ctx: Ctx, user: Viewer) => !user.totpEnabled && (await twoFactorRequired(ctx, user));
+
+/** The signed-in user, or null if signed out or still due to set up two-step sign-in. */
+export async function getViewer(ctx: Ctx, token: string | undefined | null): Promise<Viewer | null> {
+	const user = await getSessionUser(ctx, token);
+	return user && !(await needsTwoFactorSetup(ctx, user)) ? user : null;
+}
+
+/**
+ * A signed-in account, even one that has not set up two-step sign-in yet. Only
+ * for the functions needed to finish setting the account up.
+ */
+export async function requireAccount(ctx: Ctx, token: string | undefined | null): Promise<Viewer> {
+	const user = await getSessionUser(ctx, token);
+	if (!user) throw new ConvexError('Your session has expired. Please sign in again.');
+	return user;
+}
+
 export async function requireViewer(ctx: Ctx, token: string | undefined | null): Promise<Viewer> {
-	const viewer = await getViewer(ctx, token);
-	if (!viewer) throw new ConvexError('Your session has expired. Please sign in again.');
+	const viewer = await requireAccount(ctx, token);
+	if (await needsTwoFactorSetup(ctx, viewer)) throw new ConvexError('Set up two-step sign-in to continue. Your role requires it.');
 	return viewer;
 }
 
@@ -227,6 +252,9 @@ export const DEFAULT_SETTINGS = {
 		autoDeliverOnCertify: true,
 		sendWhatsapp: true,
 		sendEmail: true
+	},
+	security: {
+		requireTwoFactor: true
 	}
 };
 export type Settings = typeof DEFAULT_SETTINGS;

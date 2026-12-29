@@ -36,14 +36,15 @@
 
 	const client = useConvexClient();
 	const me = useQuery(api.auth.me, () => ({ token: session.token ?? undefined }));
-	const labCounts = useQuery(api.orders.counts, () => (portal === 'lab' || portal === 'clinic' ? withToken() : 'skip'));
-	const hospCounts = useQuery(api.hospital.common.counts, () => (portal === 'hospital' ? withToken() : 'skip'));
-	const counts = $derived({ data: (portal === 'hospital' ? hospCounts.data : labCounts.data) as Record<string, number> | undefined });
 	const notes = useQuery(api.notifications.mine, () => ({ token: session.token ?? undefined, limit: 12 }));
 	provideViewer(() => me.data);
 
 	const viewer = $derived(me.data);
-	const ok = $derived(!!viewer && allowed.includes(viewer.role as Role) && !viewer.mustChangePassword);
+	const ok = $derived(!!viewer && allowed.includes(viewer.role as Role) && !viewer.mustChangePassword && !viewer.twoFactorSetupRequired);
+	// Counts wait until the account is allowed in, so a blocked one asks for nothing.
+	const labCounts = useQuery(api.orders.counts, () => (ok && (portal === 'lab' || portal === 'clinic') ? withToken() : 'skip'));
+	const hospCounts = useQuery(api.hospital.common.counts, () => (ok && portal === 'hospital' ? withToken() : 'skip'));
+	const counts = $derived({ data: (portal === 'hospital' ? hospCounts.data : labCounts.data) as Record<string, number> | undefined });
 
 	$effect(() => {
 		if (!session.token) {
@@ -55,6 +56,7 @@
 			goto('/login', { replaceState: true });
 		} else if (me.data) {
 			if (me.data.mustChangePassword) goto('/change-password', { replaceState: true });
+			else if (me.data.twoFactorSetupRequired) goto('/setup-2fa', { replaceState: true });
 			else if (!allowed.includes(me.data.role as Role)) goto(homeFor(me.data.role), { replaceState: true });
 		}
 	});

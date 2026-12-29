@@ -24,7 +24,9 @@ export async function staff(t: T, role: Role, name: string = role) {
 			passwordHash: 'not-used',
 			salt: 'not-used',
 			status: 'active',
-			mustChangePassword: false
+			mustChangePassword: false,
+			// A live session means two-step sign-in is already set up where the role needs it.
+			totpEnabled: true
 		});
 		const token = `tok-${role}-${Math.random().toString(36).slice(2)}`;
 		await ctx.db.insert('sessions', { userId, token, expiresAt: Date.now() + DAY });

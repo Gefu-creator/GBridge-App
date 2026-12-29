@@ -44,6 +44,11 @@
 		error = '';
 		try {
 			const res = await client.mutation(api.auth.login, { email, password, userAgent: ua() });
+			if (!res.ok) {
+				error = res.error;
+				password = '';
+				return;
+			}
 			if (res.twoFactor) {
 				challenge = res.challenge;
 				code = '';

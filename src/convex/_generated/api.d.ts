@@ -34,6 +34,7 @@ import type * as lib_hospitalServer from "../lib/hospitalServer.js";
 import type * as lib_hospitalStats from "../lib/hospitalStats.js";
 import type * as lib_pricing from "../lib/pricing.js";
 import type * as lib_server from "../lib/server.js";
+import type * as lib_signInThrottle from "../lib/signInThrottle.js";
 import type * as lib_totp from "../lib/totp.js";
 import type * as messaging from "../messaging.js";
 import type * as notifications from "../notifications.js";
@@ -75,6 +76,7 @@ declare const fullApi: ApiFromModules<{
   "lib/hospitalStats": typeof lib_hospitalStats;
   "lib/pricing": typeof lib_pricing;
   "lib/server": typeof lib_server;
+  "lib/signInThrottle": typeof lib_signInThrottle;
   "lib/totp": typeof lib_totp;
   messaging: typeof messaging;
   notifications: typeof notifications;

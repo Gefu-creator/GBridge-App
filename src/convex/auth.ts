@@ -1,18 +1,21 @@
 import { ConvexError, v } from 'convex/values';
-import { mutation, query, type MutationCtx, type QueryCtx } from './_generated/server';
+import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from './_generated/server';
 import type { Doc } from './_generated/dataModel';
 import {
 	assertPasswordPolicy,
 	audit,
-	getViewer,
+	getSessionUser,
 	hashPassword,
 	queueMessage,
 	randomToken,
+	requireAccount,
 	requireViewer,
 	revokeSessions,
 	sha256Hex,
-	siteUrl
+	siteUrl,
+	twoFactorRequired
 } from './lib/server';
+import { LOCK_MINUTES, clearFailures, emailKey, lockedMessage, minutesLocked, recordFailure } from './lib/signInThrottle';
 import {
 	newRecoveryCodes,
 	newTotpSecret,
@@ -23,7 +26,6 @@ import {
 
 const SESSION_DAYS = 7;
 const CHALLENGE_MINUTES = 5;
-const CHALLENGE_MAX_ATTEMPTS = 5;
 const RESET_MINUTES = 30;
 const RESETS_PER_HOUR = 3;
 
@@ -61,23 +63,42 @@ async function securityEmail(ctx: MutationCtx, user: Doc<'users'>, subject: stri
 	});
 }
 
+/** Count a wrong password or code; on the attempt that locks the account, record it and tell the owner. */
+async function failedSignIn(ctx: MutationCtx, email: string, user: Doc<'users'> | null, what: 'password' | 'code') {
+	const result = await recordFailure(ctx, email);
+	if (result.locked && user) {
+		await audit(ctx, user, 'sign_in_locked', 'users', user._id, `Too many wrong ${what}s`);
+		await securityEmail(ctx, user, 'Your GBridge account is locked for a short time', `Several wrong ${what}s were entered for your account, so sign-in is paused for ${LOCK_MINUTES} minutes.`);
+	}
+	return result;
+}
+
+const attemptsLeft = (left: number) => (left <= 2 ? ` ${left} attempt${left === 1 ? '' : 's'} left before a ${LOCK_MINUTES}-minute lock.` : '');
+
 /* ------------------------------------------------------------------ */
 /* Sign-in                                                             */
 /* ------------------------------------------------------------------ */
 
+/**
+ * First sign-in step. Wrong passwords return `{ ok: false }` instead of
+ * throwing, so the failure count is saved (a thrown error rolls it back).
+ */
 export const login = mutation({
 	args: { email: v.string(), password: v.string(), userAgent: v.optional(v.string()) },
 	handler: async (ctx, { email, password, userAgent }) => {
+		const key = emailKey(email);
+		const wait = await minutesLocked(ctx, key);
+		if (wait) return { ok: false as const, error: lockedMessage(wait) };
 		const user = await ctx.db
 			.query('users')
-			.withIndex('by_email', (q) => q.eq('email', email.trim().toLowerCase()))
+			.withIndex('by_email', (q) => q.eq('email', key))
 			.unique();
-		const fail = () => {
-			throw new ConvexError('Invalid email or password.');
-		};
-		if (!user) return fail();
-		const hash = await hashPassword(password, user.salt);
-		if (hash !== user.passwordHash) return fail();
+		// Hash even for unknown addresses, so timing does not show which exist.
+		const hash = await hashPassword(password, user?.salt ?? 'no-such-account');
+		if (!user || hash !== user.passwordHash) {
+			const { locked, left } = await failedSignIn(ctx, key, user, 'password');
+			return { ok: false as const, error: locked ? lockedMessage(LOCK_MINUTES) : `Invalid email or password.${attemptsLeft(left)}` };
+		}
 		await assertCanSignIn(ctx, user);
 
 		if (user.totpEnabled && user.totpSecret) {
@@ -95,12 +116,14 @@ export const login = mutation({
 				attempts: 0,
 				userAgent
 			});
-			return { twoFactor: true as const, challenge };
+			// The failure count stays until the code is right too.
+			return { ok: true as const, twoFactor: true as const, challenge };
 		}
 
+		await clearFailures(ctx, key);
 		const session = await startSession(ctx, user, userAgent);
 		await audit(ctx, user, 'login', 'users', user._id);
-		return { twoFactor: false as const, ...session };
+		return { ok: true as const, twoFactor: false as const, ...session };
 	}
 });
 
@@ -126,6 +149,11 @@ export const verifyTwoFactor = mutation({
 			await ctx.db.delete(row._id);
 			return restart('Please sign in again.');
 		}
+		const wait = await minutesLocked(ctx, user.email);
+		if (wait) {
+			await ctx.db.delete(row._id);
+			return restart(lockedMessage(wait));
+		}
 		const cleaned = code.trim();
 		let method: 'totp' | 'recovery' | null = null;
 		if (/^\d[\d\s]*$/.test(cleaned)) {
@@ -143,14 +171,12 @@ export const verifyTwoFactor = mutation({
 			}
 		}
 		if (!method) {
-			const attempts = row.attempts + 1;
-			if (attempts >= CHALLENGE_MAX_ATTEMPTS) {
+			const { locked, left } = await failedSignIn(ctx, user.email, user, 'code');
+			if (locked) {
 				await ctx.db.delete(row._id);
-				await audit(ctx, user, 'two_factor_locked', 'users', user._id, `${attempts} wrong codes`);
-				return restart('Too many incorrect codes. Please sign in again.');
+				return restart(lockedMessage(LOCK_MINUTES));
 			}
-			await ctx.db.patch(row._id, { attempts });
-			const left = CHALLENGE_MAX_ATTEMPTS - attempts;
+			await ctx.db.patch(row._id, { attempts: row.attempts + 1 });
 			return { ok: false as const, restart: false, error: `That code is not right. ${left} attempt${left === 1 ? '' : 's'} left.` };
 		}
 		await ctx.db.delete(row._id);
@@ -159,6 +185,7 @@ export const verifyTwoFactor = mutation({
 		} catch (e) {
 			return restart(e instanceof ConvexError ? String(e.data) : 'Unable to sign in.');
 		}
+		await clearFailures(ctx, user.email);
 		const session = await startSession(ctx, user, userAgent ?? row.userAgent);
 		await audit(ctx, user, 'login', 'users', user._id, method === 'recovery' ? 'with recovery code' : 'with authenticator');
 		const left = (user.recoveryCodes?.length ?? 0) - (method === 'recovery' ? 1 : 0);
@@ -182,8 +209,9 @@ export const logout = mutation({
 export const me = query({
 	args: { token: v.optional(v.string()) },
 	handler: async (ctx, { token }) => {
-		const user = await getViewer(ctx, token);
+		const user = await getSessionUser(ctx, token);
 		if (!user) return null;
+		const required = await twoFactorRequired(ctx, user);
 		const clinic = user.clinicId ? await ctx.db.get(user.clinicId) : null;
 		const patient = user.patientId ? await ctx.db.get(user.patientId) : null;
 		return {
@@ -197,6 +225,8 @@ export const me = query({
 			licenseNo: user.licenseNo,
 			mustChangePassword: user.mustChangePassword,
 			twoFactorEnabled: !!user.totpEnabled,
+			twoFactorRequired: required,
+			twoFactorSetupRequired: required && !user.totpEnabled,
 			recoveryCodesLeft: user.recoveryCodes?.length ?? 0,
 			clinic: clinic
 				? { _id: clinic._id, name: clinic.name, code: clinic.code, tier: clinic.tier, status: clinic.status }
@@ -215,7 +245,7 @@ export const me = query({
 export const changePassword = mutation({
 	args: { token: v.string(), currentPassword: v.string(), newPassword: v.string() },
 	handler: async (ctx, { token, currentPassword, newPassword }) => {
-		const user = await requireViewer(ctx, token);
+		const user = await requireAccount(ctx, token);
 		if ((await hashPassword(currentPassword, user.salt)) !== user.passwordHash)
 			throw new ConvexError('Your current password is incorrect.');
 		assertPasswordPolicy(newPassword);
@@ -329,6 +359,7 @@ export const resetPassword = mutation({
 			.collect();
 		for (const r of all) if (!r.usedAt) await ctx.db.patch(r._id, { usedAt: Date.now() });
 		await revokeSessions(ctx, user._id);
+		await clearFailures(ctx, user.email);
 		await audit(ctx, user, 'password_reset', 'users', user._id, 'self-service link');
 		await securityEmail(ctx, user, 'Your GBridge password was reset', 'Your password was reset using a link sent to this email address, and every device was signed out.');
 		return { email: user.email };
@@ -342,7 +373,7 @@ export const resetPassword = mutation({
 export const startTwoFactorSetup = mutation({
 	args: { token: v.string() },
 	handler: async (ctx, { token }) => {
-		const user = await requireViewer(ctx, token);
+		const user = await requireAccount(ctx, token);
 		if (user.totpEnabled) throw new ConvexError('Two-step sign-in is already on. Turn it off first to set up a new device.');
 		const secret = newTotpSecret();
 		await ctx.db.patch(user._id, { totpPendingSecret: secret });
@@ -358,7 +389,7 @@ async function issueRecoveryCodes() {
 export const confirmTwoFactorSetup = mutation({
 	args: { token: v.string(), code: v.string() },
 	handler: async (ctx, { token, code }) => {
-		const user = await requireViewer(ctx, token);
+		const user = await requireAccount(ctx, token);
 		if (!user.totpPendingSecret) throw new ConvexError('Start the setup again — the QR code has expired.');
 		const step = await verifyTotp(user.totpPendingSecret, code);
 		if (step === null) throw new ConvexError('That code is not right. Check the time on your phone and enter the newest 6-digit code.');
@@ -370,6 +401,8 @@ export const confirmTwoFactorSetup = mutation({
 			totpLastStep: step,
 			recoveryCodes: hashes
 		});
+		// Devices signed in with the password alone must sign in again.
+		await revokeSessions(ctx, user._id, token);
 		await audit(ctx, user, 'two_factor_enabled', 'users', user._id);
 		await securityEmail(ctx, user, 'Two-step sign-in is on', 'Two-step sign-in was turned on for your GBridge account. You will now need your authenticator app or a recovery code to sign in.');
 		return { recoveryCodes: codes };
@@ -395,6 +428,7 @@ export const disableTwoFactor = mutation({
 	handler: async (ctx, { token, password }) => {
 		const user = await requireViewer(ctx, token);
 		if (!user.totpEnabled) return;
+		if (await twoFactorRequired(ctx, user)) throw new ConvexError('Your role requires two-step sign-in, so it cannot be turned off.');
 		if ((await hashPassword(password, user.salt)) !== user.passwordHash)
 			throw new ConvexError('Your password is incorrect.');
 		await ctx.db.patch(user._id, {
@@ -406,5 +440,26 @@ export const disableTwoFactor = mutation({
 		});
 		await audit(ctx, user, 'two_factor_disabled', 'users', user._id);
 		await securityEmail(ctx, user, 'Two-step sign-in was turned off', 'Two-step sign-in was turned off for your GBridge account. Only your password is now needed to sign in.');
+	}
+});
+
+/**
+ * Last-resort recovery for whoever runs the deployment, e.g. the only super
+ * admin has lost both phone and recovery codes. Not callable from the app:
+ * `npx convex run auth:resetTwoFactorByEmail '{"email":"name@example.com"}'`
+ */
+export const resetTwoFactorByEmail = internalMutation({
+	args: { email: v.string() },
+	handler: async (ctx, { email }) => {
+		const user = await ctx.db
+			.query('users')
+			.withIndex('by_email', (q) => q.eq('email', emailKey(email)))
+			.unique();
+		if (!user) throw new ConvexError('No account with that email.');
+		await ctx.db.patch(user._id, { totpEnabled: false, totpSecret: undefined, totpPendingSecret: undefined, totpLastStep: undefined, recoveryCodes: undefined });
+		await revokeSessions(ctx, user._id);
+		await clearFailures(ctx, user.email);
+		await audit(ctx, null, 'two_factor_reset', 'users', user._id, 'from the command line');
+		await securityEmail(ctx, user, 'Two-step sign-in was reset', 'Two-step sign-in was turned off on your account by the system administrator and your devices were signed out.');
 	}
 });

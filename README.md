@@ -19,7 +19,7 @@ Then open `http://localhost:5173/setup` and either:
 - **Production start** — create the owner (super administrator) account and the default test catalog, or
 - **Load demo data** — 3 partner clinics with discount rules, 1 pending application, 8 patients, 10 requests at every stage, and one account per role.
 
-Demo accounts (local demo data only — never use in production). The sign-in page lists them in development mode:
+Demo accounts (local demo data only — never use in production). The sign-in page lists them in development mode. Accounts in sensitive roles (see [Account security](#account-security)) are asked to set up two-step sign-in the first time, so have an authenticator app ready:
 
 | Role | Email | Password |
 | --- | --- | --- |
@@ -53,6 +53,8 @@ Without provider keys, emails and WhatsApp messages are recorded as **simulated*
 
 ### Useful scripts
 
+`npm test` runs the backend tests (billing, claims, stock, sign-in security). GitHub Actions runs them with the type checks and build.
+
 | Script | What it does |
 | --- | --- |
 | `npm run dev` | SvelteKit dev server |
@@ -79,7 +81,9 @@ Every portal shares the same shell: collapsible gradient sidebar, mobile drawer,
 ## Account security
 
 - **Self-service password reset** — "Forgot password?" on the sign-in page emails a single-use link (`/reset-password/{token}`) valid for 30 minutes. Only a SHA-256 hash of the token is stored; requesting a new link cancels older ones; at most 3 links per account per hour; the response never reveals whether an email is registered. A reset signs the account out everywhere and sends a security notice. In development (no `RESEND_API_KEY`) read the link with `npx convex data messages --limit 3`.
-- **Two-step sign-in (TOTP)** — any user can turn it on from *My account*: scan a QR code with Google/Microsoft Authenticator, 1Password, Authy etc., confirm a code, and save 10 single-use recovery codes (stored hashed). Sign-in then asks for a 6-digit code or a recovery code; 5 wrong codes cancel the attempt; a code can't be reused. Super admins can reset another user's 2FA from *Users & roles* (lost phone); every change is audited and emailed to the owner.
+- **Two-step sign-in (TOTP)** — any user can turn it on from *My account*: scan a QR code with Google/Microsoft Authenticator, 1Password, Authy etc., confirm a code, and save 10 single-use recovery codes (stored hashed). Sign-in then asks for a 6-digit code or a recovery code; a code can't be reused. Super admins can reset another user's 2FA from *Users & roles* (lost phone); every change is audited and emailed to the owner.
+- **Required two-step sign-in** — super admins, lab managers, scientists, pathologists, radiologists, the Medical Director and NHIS officers must set it up before they can use the app. The server refuses their requests until they do, and they cannot turn it off. A super admin can switch the rule off in *Admin → Settings*. If the only super admin loses both phone and recovery codes, whoever runs the deployment can use `npx convex run auth:resetTwoFactorByEmail '{"email":"name@example.com"}'`.
+- **Account lockout** — 5 wrong passwords or codes within 15 minutes pause sign-in for that email address for 15 minutes. The owner is emailed, a password reset lifts the lock, and admins can unlock from *Users & roles* or *Staff*. Unknown addresses get the same responses as real ones.
 - **Password policy** — at least 8 characters with letters and numbers, checked on the server.
 - **Outbox redaction** — messages that carry temporary passwords or reset links show as hidden in the Message Outbox, and their content is removed from the database once a real provider delivers them.
 
@@ -190,7 +194,6 @@ src/
 ## Follow-up roadmap (brainstorm)
 
 ### Next up (high value, low effort)
-- **Require 2FA** for certifier and admin roles (an organisation setting), and failed-password lockout per account.
 - **WhatsApp templates**: switch the dispatcher to approved templates (`results_ready`, `invoice_issued`, `payment_received`) and attach the PDF as a document message.
 - **Store PDFs** in Convex file storage or Cloudflare R2 at certification, so email and WhatsApp carry a signed link to the exact certified document.
 - **Sample barcode labels**: print accession labels (Code-128) at collection; scan-to-open on the bench worklist.
