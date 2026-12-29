@@ -1,9 +1,20 @@
 import { ConvexError, v } from 'convex/values';
-import { mutation, query } from '../_generated/server';
+import { internalMutation, mutation, query } from '../_generated/server';
 import type { Doc, Id } from '../_generated/dataModel';
 import { CLAIM_NEXT, H_CLINICAL, H_NHIS, HOSPITAL_NAME, type ClaimStatus } from '../lib/hospital';
 import { audit, ids, notifyLab, randomCode, requireHospital } from '../lib/server';
 import { loadCover, patientBrief } from '../lib/hospitalServer';
+import {
+	CLAIM_STATUSES,
+	activeEnrolments,
+	claimTotals,
+	liveEnrolments,
+	outstandingClaims,
+	owed,
+	rebuildClaimStats as rebuildTotals,
+	recordClaimChange,
+	unclaimedInsuredBills
+} from '../lib/hospitalStats';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const VISIT_DONE: string[] = ['completed', 'cancelled', 'admitted'];
@@ -17,22 +28,16 @@ export const hmos = query({
 	args: { token: v.string() },
 	handler: async (ctx, { token }) => {
 		await requireHospital(ctx, token);
-		const [hmos, plans, enrolments, claims] = await Promise.all([
-			ctx.db.query('hmos').collect(),
-			ctx.db.query('insurancePlans').collect(),
-			ctx.db.query('enrolments').collect(),
-			ctx.db.query('claims').collect()
-		]);
-		return hmos
-			.sort((a, b) => a.name.localeCompare(b.name))
-			.map((h) => ({
+		const [hmos, plans] = await Promise.all([ctx.db.query('hmos').collect(), ctx.db.query('insurancePlans').collect()]);
+		const rows = await Promise.all(
+			hmos.map(async (h) => ({
 				...h,
 				plans: plans.filter((p) => p.hmoId === h._id),
-				enrolees: enrolments.filter((e) => e.hmoId === h._id && e.status === 'active').length,
-				receivable: claims
-					.filter((c) => c.hmoId === h._id && ['submitted', 'vetted', 'queried', 'approved', 'part_paid'].includes(c.status))
-					.reduce((s, c) => s + ((c.approvedAmount ?? c.amount) - c.paidAmount), 0)
-			}));
+				enrolees: (await activeEnrolments(ctx, h._id)).length,
+				receivable: (await outstandingClaims(ctx, h._id)).reduce((s, c) => s + owed(c), 0)
+			}))
+		);
+		return rows.sort((a, b) => a.name.localeCompare(b.name));
 	}
 });
 
@@ -116,7 +121,7 @@ export const enrolees = query({
 	handler: async (ctx, { token, hmoId }) => {
 		await requireHospital(ctx, token);
 		const rows = hmoId
-			? await ctx.db.query('enrolments').withIndex('by_hmo', (q) => q.eq('hmoId', hmoId)).collect()
+			? await ctx.db.query('enrolments').withIndex('by_hmo', (q) => q.eq('hmoId', hmoId)).order('desc').take(1000)
 			: await ctx.db.query('enrolments').order('desc').take(1000);
 		return Promise.all(rows.map((e) => decorateEnrolment(ctx, e)));
 	}
@@ -144,12 +149,12 @@ export const verify = query({
 		const base = await decorateEnrolment(ctx, e);
 		const plan = await ctx.db.get(e.planId);
 		const dependants = e.membership === 'principal'
-			? await Promise.all((await ctx.db.query('enrolments').collect()).filter((d) => d.principalId === e._id).map((d) => decorateEnrolment(ctx, d)))
+			? await Promise.all((await ctx.db.query('enrolments').withIndex('by_principal', (q) => q.eq('principalId', e._id)).collect()).map((d) => decorateEnrolment(ctx, d)))
 			: [];
 		const principal = e.principalId ? await ctx.db.get(e.principalId) : null;
 		const year = new Date().getFullYear();
-		const used = (await ctx.db.query('claims').collect())
-			.filter((c) => c.enrolmentId === e._id && c.status !== 'rejected' && new Date(c.serviceDate).getFullYear() === year)
+		const used = (await ctx.db.query('claims').withIndex('by_enrolment', (q) => q.eq('enrolmentId', e._id)).collect())
+			.filter((c) => c.status !== 'rejected' && new Date(c.serviceDate).getFullYear() === year)
 			.reduce((s, c) => s + (c.approvedAmount ?? c.amount), 0);
 		const reasons = [];
 		if (e.status !== 'active') reasons.push(`Enrolment is ${e.status}.`);
@@ -228,7 +233,7 @@ export const preauths = query({
 	handler: async (ctx, { token, status }) => {
 		await requireHospital(ctx, token);
 		const rows = status
-			? await ctx.db.query('preauths').withIndex('by_status', (q) => q.eq('status', status as 'requested')).order('desc').collect()
+			? await ctx.db.query('preauths').withIndex('by_status', (q) => q.eq('status', status as 'requested')).order('desc').take(500)
 			: await ctx.db.query('preauths').order('desc').take(500);
 		return Promise.all(
 			rows.map(async (p) => {
@@ -325,10 +330,15 @@ export const claims = query({
 	args: { token: v.string(), status: v.optional(v.string()), hmoId: v.optional(v.id('hmos')) },
 	handler: async (ctx, { token, status, hmoId }) => {
 		await requireHospital(ctx, token);
-		let rows = hmoId
-			? await ctx.db.query('claims').withIndex('by_hmo', (q) => q.eq('hmoId', hmoId)).order('desc').collect()
-			: await ctx.db.query('claims').order('desc').take(1000);
-		if (status) rows = rows.filter((c) => c.status === status);
+		const s = status as ClaimStatus | undefined;
+		const rows =
+			hmoId && s
+				? await ctx.db.query('claims').withIndex('by_hmo_status', (q) => q.eq('hmoId', hmoId).eq('status', s)).order('desc').take(1000)
+				: hmoId
+					? await ctx.db.query('claims').withIndex('by_hmo', (q) => q.eq('hmoId', hmoId)).order('desc').take(1000)
+					: s
+						? await ctx.db.query('claims').withIndex('by_status', (q) => q.eq('status', s)).order('desc').take(1000)
+						: await ctx.db.query('claims').order('desc').take(1000);
 		const hmoNames = new Map((await ctx.db.query('hmos').collect()).map((h) => [h._id, h.name]));
 		return Promise.all(
 			rows.map(async (c) => ({ ...c, hmoName: hmoNames.get(c.hmoId) ?? '—', enroleeNo: (await ctx.db.get(c.enrolmentId))?.enroleeNo ?? '', ...(await patientBrief(ctx, c.patientId)) }))
@@ -341,7 +351,7 @@ export const unclaimed = query({
 	args: { token: v.string() },
 	handler: async (ctx, { token }) => {
 		await requireHospital(ctx, token);
-		const bills = (await ctx.db.query('hospitalBills').order('desc').take(500)).filter((b) => b.enrolmentId && !b.claimId && b.status !== 'void' && b.coveredTotal > 0);
+		const bills = await unclaimedInsuredBills(ctx);
 		return Promise.all(
 			bills.map(async (b) => {
 				const cover = await loadCover(ctx, b.enrolmentId);
@@ -389,6 +399,7 @@ export const createClaim = mutation({
 			history: [{ at: Date.now(), status: 'draft', by: viewer.name, note: `From bill ${b.billNo}` }]
 		});
 		await ctx.db.patch(billId, { claimId: id });
+		await recordClaimChange(ctx, [{ status: 'draft', count: 1, amount: b.coveredTotal }]);
 		await audit(ctx, viewer, 'create_claim', 'claims', id, `${claimNo} ₦${b.coveredTotal}`);
 		return id;
 	}
@@ -437,6 +448,11 @@ export const moveClaim = mutation({
 			if (target === 'draft') patch.submittedAt = undefined;
 			patch.history = [...c.history, { at: Date.now(), status: patch.status!, by: viewer.name, note }];
 			await ctx.db.patch(id, patch);
+			if (patch.status !== c.status)
+				await recordClaimChange(ctx, [
+					{ status: c.status, count: -1, amount: -c.amount },
+					{ status: patch.status!, count: 1, amount: c.amount }
+				]);
 			await audit(ctx, viewer, `claim_${patch.status}`, 'claims', id, `${c.claimNo}${note ? `: ${note}` : ''}`);
 		}
 	}
@@ -451,20 +467,28 @@ export const capitation = query({
 	handler: async (ctx, { token, month: m }) => {
 		await requireHospital(ctx, token);
 		const period = m ?? month();
-		const [hmos, plans, enrolments, payments] = await Promise.all([
+		const [hmos, plans, monthPayments, recent] = await Promise.all([
 			ctx.db.query('hmos').collect(),
 			ctx.db.query('insurancePlans').collect(),
-			ctx.db.query('enrolments').collect(),
-			ctx.db.query('capitationPayments').collect()
+			ctx.db.query('capitationPayments').withIndex('by_month', (q) => q.eq('month', period)).collect(),
+			ctx.db.query('capitationPayments').order('desc').take(50)
 		]);
 		const planMap = new Map(plans.map((p) => [p._id, p]));
-		const rows = hmos.map((h) => {
-			const mine = enrolments.filter((e) => e.hmoId === h._id && e.status === 'active' && e.primaryFacility === HOSPITAL_NAME && e.validFrom.slice(0, 7) <= period && e.validTo.slice(0, 7) >= period);
-			const expected = mine.reduce((s, e) => s + (planMap.get(e.planId)?.capitationRate ?? 0), 0);
-			const paid = payments.filter((p) => p.hmoId === h._id && p.month === period);
-			return { hmoId: h._id, hmoName: h.name, type: h.type, enrolees: mine.length, expected, received: paid.reduce((s, p) => s + p.received, 0), payments: paid };
-		});
-		return { period, rows: rows.filter((r) => r.enrolees || r.received), history: payments.sort((a, b) => b.receivedAt - a.receivedAt).slice(0, 50).map((p) => ({ ...p, hmoName: hmos.find((h) => h._id === p.hmoId)?.name ?? '—' })) };
+		const rows = await Promise.all(
+			hmos.map(async (h) => {
+				const mine = (await activeEnrolments(ctx, h._id)).filter(
+					(e) => e.primaryFacility === HOSPITAL_NAME && e.validFrom.slice(0, 7) <= period && e.validTo.slice(0, 7) >= period
+				);
+				const expected = mine.reduce((s, e) => s + (planMap.get(e.planId)?.capitationRate ?? 0), 0);
+				const paid = monthPayments.filter((p) => p.hmoId === h._id);
+				return { hmoId: h._id, hmoName: h.name, type: h.type, enrolees: mine.length, expected, received: paid.reduce((s, p) => s + p.received, 0), payments: paid };
+			})
+		);
+		return {
+			period,
+			rows: rows.filter((r) => r.enrolees || r.received),
+			history: recent.sort((a, b) => b.receivedAt - a.receivedAt).map((p) => ({ ...p, hmoName: hmos.find((h) => h._id === p.hmoId)?.name ?? '—' }))
+		};
 	}
 });
 
@@ -483,20 +507,26 @@ export const dashboard = query({
 	args: { token: v.string() },
 	handler: async (ctx, { token }) => {
 		await requireHospital(ctx, token);
-		const [enrolments, preauths, claims, hmos, bills] = await Promise.all([
-			ctx.db.query('enrolments').collect(),
-			ctx.db.query('preauths').collect(),
-			ctx.db.query('claims').collect(),
+		const now = Date.now();
+		const in30 = new Date(now + 30 * 86_400_000).toISOString().slice(0, 10);
+		const monthStart = new Date(`${month()}-01T00:00:00Z`).getTime();
+		const [live, expiring, paPending, paDecided, outstanding, paidThisMonthRows, hmos, unclaimedBills, totals] = await Promise.all([
+			liveEnrolments(ctx, today()),
+			liveEnrolments(ctx, today(), in30),
+			ctx.db.query('preauths').withIndex('by_status', (q) => q.eq('status', 'requested')).collect(),
+			Promise.all(
+				(['approved', 'used'] as const).map((s) =>
+					ctx.db.query('preauths').withIndex('by_status_decided', (q) => q.eq('status', s).gt('decidedAt', now - 30 * 86_400_000)).collect()
+				)
+			),
+			outstandingClaims(ctx),
+			ctx.db.query('claims').withIndex('by_paid_at', (q) => q.gte('paidAt', monthStart)).collect(),
 			ctx.db.query('hmos').collect(),
-			ctx.db.query('hospitalBills').collect()
+			unclaimedInsuredBills(ctx),
+			claimTotals(ctx)
 		]);
 		const sum = (rows: Doc<'claims'>[], f: (c: Doc<'claims'>) => number) => rows.reduce((s, c) => s + f(c), 0);
-		const byStatus = Object.keys(CLAIM_NEXT).map((s) => {
-			const rows = claims.filter((c) => c.status === s);
-			return { status: s, count: rows.length, amount: sum(rows, (c) => c.amount) };
-		});
-		const outstanding = claims.filter((c) => ['submitted', 'vetted', 'queried', 'approved', 'part_paid'].includes(c.status));
-		const now = Date.now();
+		const byStatus = CLAIM_STATUSES.map((s) => ({ status: s, count: totals[s].count, amount: totals[s].amount }));
 		const aging = [
 			{ label: '0–30 days', min: 0, max: 30 },
 			{ label: '31–60 days', min: 31, max: 60 },
@@ -509,25 +539,24 @@ export const dashboard = query({
 					const d = Math.floor((now - (c.submittedAt ?? c._creationTime)) / 86_400_000);
 					return d >= b.min && d <= b.max;
 				}),
-				(c) => (c.approvedAmount ?? c.amount) - c.paidAmount
+				owed
 			)
 		}));
 		const top = hmos
-			.map((h) => ({ name: h.name, value: sum(outstanding.filter((c) => c.hmoId === h._id), (c) => (c.approvedAmount ?? c.amount) - c.paidAmount) }))
+			.map((h) => ({ name: h.name, value: sum(outstanding.filter((c) => c.hmoId === h._id), owed) }))
 			.filter((x) => x.value > 0)
 			.sort((a, b) => b.value - a.value)
 			.slice(0, 6);
 		return {
-			enrolees: enrolments.length,
-			active: enrolments.filter((e) => e.status === 'active' && e.validTo >= today()).length,
-			expiringSoon: enrolments.filter((e) => e.status === 'active' && e.validTo >= today() && e.validTo <= new Date(now + 30 * 86_400_000).toISOString().slice(0, 10)).length,
-			paPending: preauths.filter((p) => p.status === 'requested').length,
-			paApproved30: preauths.filter((p) => p.status !== 'requested' && (p.decidedAt ?? 0) > now - 30 * 86_400_000 && ['approved', 'used'].includes(p.status)).length,
-			unclaimed: bills.filter((b) => b.enrolmentId && !b.claimId && b.status !== 'void' && b.coveredTotal > 0).length,
-			unclaimedValue: bills.filter((b) => b.enrolmentId && !b.claimId && b.status !== 'void').reduce((s, b) => s + b.coveredTotal, 0),
-			receivable: sum(outstanding, (c) => (c.approvedAmount ?? c.amount) - c.paidAmount),
-			paidThisMonth: sum(claims.filter((c) => c.paidAt && month(c.paidAt) === month()), (c) => c.paidAmount),
-			rejected: sum(claims.filter((c) => c.status === 'rejected'), (c) => c.amount),
+			active: live.length,
+			expiringSoon: expiring.length,
+			paPending: paPending.length,
+			paApproved30: paDecided.flat().length,
+			unclaimed: unclaimedBills.length,
+			unclaimedValue: unclaimedBills.reduce((s, b) => s + b.coveredTotal, 0),
+			receivable: sum(outstanding, owed),
+			paidThisMonth: sum(paidThisMonthRows, (c) => c.paidAmount),
+			rejected: totals.rejected.amount,
 			byStatus,
 			aging,
 			top,
@@ -535,3 +564,13 @@ export const dashboard = query({
 		};
 	}
 });
+
+/**
+ * Rebuild the claim totals from the claims. Run once on a deployment that had
+ * claims before the totals existed: `npx convex run hospital/nhis:rebuildClaimStats`.
+ */
+export const rebuildClaimStats = internalMutation({
+	args: {},
+	handler: async (ctx) => rebuildTotals(ctx)
+});
+

@@ -5,6 +5,7 @@ import { createAccount } from '../lib/accounts';
 import { HOSPITAL_NAME } from '../lib/hospital';
 import { ids, nextSeq, patientSearchText } from '../lib/server';
 import { addToBill } from '../lib/hospitalServer';
+import { rebuildClaimStats } from '../lib/hospitalStats';
 import { priceOrder, step } from '../orders';
 
 const DAY = 86_400_000;
@@ -283,6 +284,7 @@ export const demo = mutation({
 				await ctx.db.insert('shifts', { staffId: u._id, staffName: u.name, staffRole: u.title ?? u.role, department: dept, date, shift, status: date < iso(0) ? 'completed' : isToday && i < 3 ? 'checked_in' : 'scheduled', checkInAt: isToday && i < 3 ? Date.now() - 3 * 3600_000 : undefined });
 			}
 		}
+		await rebuildClaimStats(ctx);
 		return { staff: 7, wards: wardSeeds.length, drugs: drugSeeds.length, insurers: insurers.length };
 	}
 });

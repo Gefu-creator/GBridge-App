@@ -730,7 +730,9 @@ export default defineSchema({
 		.index('by_patient', ['patientId'])
 		.index('by_visit', ['visitId'])
 		.index('by_admission', ['admissionId'])
-		.index('by_status', ['status']),
+		.index('by_status', ['status'])
+		// Unclaimed insured bills: claimId unset, payer nhis or hmo.
+		.index('by_claim_payer', ['claimId', 'payer']),
 
 	tasks: defineTable({
 		title: v.string(),
@@ -821,7 +823,10 @@ export default defineSchema({
 	})
 		.index('by_patient', ['patientId'])
 		.index('by_enrolee', ['enroleeNo'])
-		.index('by_hmo', ['hmoId']),
+		.index('by_hmo', ['hmoId'])
+		.index('by_hmo_status', ['hmoId', 'status'])
+		.index('by_status_valid_to', ['status', 'validTo'])
+		.index('by_principal', ['principalId']),
 
 	preauths: defineTable({
 		paNo: v.string(),
@@ -844,6 +849,7 @@ export default defineSchema({
 		decidedAt: v.optional(v.number())
 	})
 		.index('by_status', ['status'])
+		.index('by_status_decided', ['status', 'decidedAt'])
 		.index('by_enrolment', ['enrolmentId']),
 
 	claims: defineTable({
@@ -878,7 +884,14 @@ export default defineSchema({
 	})
 		.index('by_status', ['status'])
 		.index('by_hmo', ['hmoId'])
+		.index('by_hmo_status', ['hmoId', 'status'])
+		.index('by_enrolment', ['enrolmentId'])
+		.index('by_paid_at', ['paidAt'])
 		.index('by_bill', ['billId']),
+
+	// Running count and value of claims per status, kept in step by every claim
+	// write, so the NHIS dashboard does not read every claim ever made.
+	claimStats: defineTable({ status: v.string(), count: v.number(), amount: v.number() }).index('by_status', ['status']),
 
 	capitationPayments: defineTable({
 		hmoId: v.id('hmos'),
@@ -889,7 +902,9 @@ export default defineSchema({
 		reference: v.optional(v.string()),
 		receivedAt: v.number(),
 		recordedByName: v.string()
-	}).index('by_hmo', ['hmoId']),
+	})
+		.index('by_hmo', ['hmoId'])
+		.index('by_month', ['month']),
 
 	settings: defineTable({ key: v.string(), value: v.any() }).index('by_key', ['key'])
 });

@@ -6,6 +6,7 @@ import { H_ADMIN, HOSPITAL_DEPARTMENTS, HOSPITAL_NAME } from '../lib/hospital';
 import { createAccount } from '../lib/accounts';
 import { audit, publicUser, queueMessage, requireHospital, siteUrl } from '../lib/server';
 import { patientBrief } from '../lib/hospitalServer';
+import { liveEnrolments, outstandingClaims, owed } from '../lib/hospitalStats';
 
 const startOfDay = (t = Date.now()) => {
 	const d = new Date(t);
@@ -114,10 +115,10 @@ export const overview = query({
 			ctx.db.query('prescriptions').withIndex('by_status', (q) => q.eq('status', 'pending')).collect(),
 			ctx.db.query('drugs').collect(),
 			ctx.db.query('hospitalBills').withIndex('by_creation_time', (q) => q.gte('_creationTime', monthStart)).collect(),
-			ctx.db.query('claims').collect(),
+			outstandingClaims(ctx),
 			ctx.db.query('appointments').withIndex('by_scheduled', (q) => q.gte('scheduledAt', sod).lt('scheduledAt', sod + 86_400_000)).collect(),
 			ctx.db.query('preauths').withIndex('by_status', (q) => q.eq('status', 'requested')).collect(),
-			ctx.db.query('enrolments').collect()
+			liveEnrolments(ctx, new Date(now).toISOString().slice(0, 10))
 		]);
 
 		const todayVisits = visits.filter((x) => x._creationTime >= sod);
@@ -139,9 +140,7 @@ export const overview = query({
 			});
 		const paymentsToday = bills.flatMap((b) => b.payments).filter((p) => p.at >= sod).reduce((s, p) => s + p.amount, 0);
 		const revenueMonth = bills.filter((b) => b.status !== 'void').reduce((s, b) => s + b.subtotal, 0);
-		const claimsOutstanding = claims
-			.filter((c) => ['submitted', 'vetted', 'queried', 'approved', 'part_paid'].includes(c.status))
-			.reduce((s, c) => s + ((c.approvedAmount ?? c.amount) - c.paidAmount), 0);
+		const claimsOutstanding = claims.reduce((s, c) => s + owed(c), 0);
 		const recent = await Promise.all(
 			todayVisits
 				.sort((a, b) => b._creationTime - a._creationTime)
@@ -163,7 +162,7 @@ export const overview = query({
 			revenueMonth,
 			claimsOutstanding,
 			preauthPending: preauths.length,
-			activeEnrolees: enrolments.filter((e) => e.status === 'active').length,
+			activeEnrolees: enrolments.length,
 			days,
 			payerMix,
 			wardStats,

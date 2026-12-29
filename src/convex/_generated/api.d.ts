@@ -31,6 +31,7 @@ import type * as lib_catalogSeed from "../lib/catalogSeed.js";
 import type * as lib_constants from "../lib/constants.js";
 import type * as lib_hospital from "../lib/hospital.js";
 import type * as lib_hospitalServer from "../lib/hospitalServer.js";
+import type * as lib_hospitalStats from "../lib/hospitalStats.js";
 import type * as lib_pricing from "../lib/pricing.js";
 import type * as lib_server from "../lib/server.js";
 import type * as lib_totp from "../lib/totp.js";
@@ -71,6 +72,7 @@ declare const fullApi: ApiFromModules<{
   "lib/constants": typeof lib_constants;
   "lib/hospital": typeof lib_hospital;
   "lib/hospitalServer": typeof lib_hospitalServer;
+  "lib/hospitalStats": typeof lib_hospitalStats;
   "lib/pricing": typeof lib_pricing;
   "lib/server": typeof lib_server;
   "lib/totp": typeof lib_totp;
