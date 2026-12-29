@@ -89,14 +89,15 @@
 		}
 	}
 
-	const demo = [
+	// Left out of production builds altogether.
+	const demo = dev ? [
 		['Super admin', 'admin@gbridgelab.com', 'Admin@12345'],
 		['Lab scientist', 'scientist@gbridgelab.com', 'Scientist@12345'],
 		['Pathologist', 'pathologist@gbridgelab.com', 'Patho@12345'],
 		['Front desk', 'frontdesk@gbridgelab.com', 'Desk@12345'],
 		['Partner clinic', 'admin@medirest.ng', 'Clinic@12345'],
 		['Patient', 'amaka.obi@example.com', 'Patient@12345']
-	];
+	] : [];
 </script>
 
 <svelte:head><title>Sign in · GBridge Diagnostics</title></svelte:head>

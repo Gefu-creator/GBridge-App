@@ -189,7 +189,7 @@ src/
    npx convex env set PAYSTACK_SECRET_KEY sk_live_xxx
    ```
    Point the Paystack webhook to `https://<deployment>.convex.site/paystack/webhook`.
-2. **Cloudflare:** set `PUBLIC_CONVEX_URL` to the production Convex URL in the build environment, then `npm run build`. The adapter writes the Worker and static assets to `.cloudflare/output/` for Cloudflare's deployment tooling (or connect the repository to Cloudflare Workers Builds). Deployment has not been tested from this repository yet.
+2. **Cloudflare:** put `PUBLIC_CONVEX_URL` (the production Convex URL) in `.env.production.local`, sign in once with `npx cf auth login`, then `npm run deploy:web`. It builds the site and publishes it, pages and static assets together, as the Worker `gbridge-diagnostics`. Then set `SITE_URL` on the production Convex deployment to the site's address. The live site is https://gbridge-diagnostics.godwinefu.workers.dev.
 3. Sign in at `/setup` on the production URL to create the owner account. Do not load demo data in production.
 4. WhatsApp: business-initiated messages need **approved message templates** in Meta Business Manager. The dispatcher currently sends text messages, which Meta only delivers inside a 24-hour customer-service window (see roadmap).
 
