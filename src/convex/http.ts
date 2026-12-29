@@ -1,7 +1,7 @@
 import { httpRouter } from 'convex/server';
 import { httpAction } from './_generated/server';
 import { internal } from './_generated/api';
-import { hmacSha512Hex } from './lib/server';
+import { hmacSha512Hex, safeEqual } from './lib/server';
 
 const http = httpRouter();
 
@@ -14,11 +14,16 @@ http.route({
 		if (!secret) return new Response('not configured', { status: 404 });
 		const raw = await req.text();
 		const signature = req.headers.get('x-paystack-signature') ?? '';
-		if ((await hmacSha512Hex(secret, raw)) !== signature) return new Response('bad signature', { status: 401 });
-		const event = JSON.parse(raw) as {
+		if (!safeEqual(await hmacSha512Hex(secret, raw), signature.toLowerCase())) return new Response('bad signature', { status: 401 });
+		let event: {
 			event: string;
 			data: { reference: string; amount: number; metadata?: { payToken?: string; channel?: string } };
 		};
+		try {
+			event = JSON.parse(raw);
+		} catch {
+			return new Response('bad payload', { status: 400 });
+		}
 		if (event.event === 'charge.success' && event.data.metadata?.payToken) {
 			try {
 				await ctx.runMutation(internal.billing.recordGatewayPayment, {

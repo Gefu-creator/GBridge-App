@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Glyph from '#lib/components/ui/Glyph.svelte';
 	import { useQuery } from 'convex-svelte';
 	import { api } from '#lib/convex.ts';
 	import { withToken } from '#lib/stores/session.svelte.ts';
@@ -27,7 +28,7 @@
 	<section class="card card-pad my-6">
 		<div class="flex flex-wrap items-center justify-between gap-3">
 			<div class="flex items-center gap-2">
-				<p class="section-title">📅 Appointments</p>
+				<p class="section-title flex items-center gap-1.5"><Glyph emoji="📅" bare /> Appointments</p>
 				{#if waiting.length}<span class="pulse-pill">{waiting.length} waiting for your approval</span>{/if}
 			</div>
 			<div class="flex items-center gap-3">

@@ -14,7 +14,8 @@
 		"deploy:web": "vite build && cf deploy --prebuilt",
 		"test": "vitest run",
 		"test:watch": "vitest",
-		"typecheck:convex": "tsc -p src/convex/tsconfig.json --noEmit"
+		"typecheck:convex": "tsc -p src/convex/tsconfig.json --noEmit",
+		"vapid": "node scripts/vapid-keys.mjs"
 	},
 	"devDependencies": {
 		"@edge-runtime/vm": "^5.0.0",

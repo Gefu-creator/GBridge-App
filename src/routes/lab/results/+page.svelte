@@ -19,7 +19,7 @@
 
 <svelte:head><title>Results & reports · GBridge Lab</title></svelte:head>
 
-<PageHeader eyebrow="LIMS" title="Results & reports" subtitle="Bench worklist, certification queue and electronic report delivery." />
+<PageHeader eyebrow="LIMS" title="Results & reports" info="Workflow: enter results on the bench → a licensed scientist or pathologist certifies → the report PDF with a QR verification code goes to the clinic, the patient’s dashboard, WhatsApp and email." subtitle="Bench worklist, certification queue and electronic report delivery." />
 
 <div class="mb-5">
 	<Tabs

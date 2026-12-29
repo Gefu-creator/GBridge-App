@@ -56,7 +56,7 @@ Without provider keys, emails and WhatsApp messages are recorded as **simulated*
 
 ### Useful scripts
 
-`npm test` runs the backend tests (billing, claims, stock, sign-in security). GitHub Actions runs them with the type checks and build.
+`npm test` runs the backend tests (billing, claims, stock, pricing, appointments, sign-in security, workflows, device alerts, public-endpoint limits). GitHub Actions runs them with the type checks and build.
 
 | Script | What it does |
 | --- | --- |
@@ -66,6 +66,10 @@ Without provider keys, emails and WhatsApp messages are recorded as **simulated*
 | `npm run live` | Build and serve on port 5180 against the backend in `.env.production.local`. Use this, not `vite dev --mode production`, which would also repoint the dev server on 5173 |
 | `npm run build` | Production build (Cloudflare Worker + static assets) |
 | `npm run deploy:convex` | Deploy Convex functions to your production deployment |
+| `npm run deploy:web` | Build and publish the website to Cloudflare Workers |
+| `npm test` | Backend tests (convex-test + Vitest) |
+| `npm run typecheck:convex` | Type-check the Convex functions |
+| `npm run vapid` | Print a fresh VAPID key pair for device alerts (set them with `npx convex env set`; never commit them) |
 
 ---
 
@@ -75,7 +79,7 @@ Without provider keys, emails and WhatsApp messages are recorded as **simulated*
 | --- | --- | --- | --- |
 | Public site | `/` | Everyone | Landing page with hamburger sidebar navigation, test catalog & prices (`/tests`), partner application (`/partner`), report verification (`/verify`, `/r/{code}`), invoice payment links (`/pay/{token}`) |
 | Lab | `/lab` | Lab staff | KPI dashboard, all requests, new request, walk-in desk (vitals + complaints + diagnosis), bench worklist & certification queue, patients, partner clinics (onboard, review applications, users, practitioners, discounts), billing & payments, test catalog editor, message outbox |
-| Admin console | `/admin` | Super admin, lab manager | Users & roles, password resets, audit trail, lab profile/billing/delivery settings, integration status |
+| Admin console | `/admin` | Super admin, lab manager | Users & roles, password resets, test pricing & public offers, automations (workflow runs, "Run now"), audit trail, lab profile/billing/delivery settings, integration status |
 | Clinic | `/clinic` | Partner clinic users | Referral dashboard, refer a patient, patients, certified results, doctors & nurses, partner discounts (read-only), invoices, clinic profile & team |
 | Patient | `/patient` | Patients | Health dashboard, test progress, certified reports + PDF, invoices with in-app payment, profile |
 | General Hospital | `/hospital` | Medical director, doctors, nurses, pharmacists, NHIS officers, records (super admin too) | See below |
@@ -90,6 +94,59 @@ Every portal shares the same shell: collapsible gradient sidebar, mobile drawer,
 - **Account lockout** — 5 wrong passwords or codes within 15 minutes pause sign-in for that email address for 15 minutes. The owner is emailed, a password reset lifts the lock, and admins can unlock from *Users & roles* or *Staff*. Unknown addresses get the same responses as real ones.
 - **Password policy** — at least 8 characters with letters and numbers, checked on the server.
 - **Outbox redaction** — messages that carry temporary passwords or reset links show as hidden in the Message Outbox, and their content is removed from the database once a real provider delivers them.
+
+## Public site, search and answer engines
+
+The four public pages (`/`, `/tests`, `/partner`, `/verify`) are rendered on the server so search engines and AI answer engines can read them without running JavaScript. Every other page stays a client-side app and is marked `noindex`.
+
+- **Head tags** — `src/lib/components/SEO.svelte` sets the title, description, canonical URL, Open Graph and Twitter cards on each public page. The share image is `static/og-image.png`.
+- **Structured data** — one JSON-LD `@graph` per page (`src/lib/seo/schema.ts`): `DiagnosticLab`, `WebSite` with a search action into `/tests?q=`, `WebPage` with breadcrumbs, `FAQPage`, and on `/tests` an `ItemList` of every test with its naira price (the discounted price and its end date when an offer runs).
+- **Answer-first content** — each public page opens with an "In short" summary and uses question-style headings, followed by a visible FAQ. The FAQ text in `src/lib/seo/faq.ts` is the same text used in the JSON-LD.
+- **Crawler files** — `/robots.txt` (allows the main AI crawlers by name and blocks the private portals), `/sitemap.xml` (the prices page's `lastmod` follows the latest price change), `/llms.txt` (a short guide for language models) and `/llms-full.txt` (the full live price list and FAQ). All four use the site's own address, so they stay correct on a custom domain.
+- **AI crawler log** — when a known AI crawler reads a public page, the Worker logs an `ai_crawl` line (visible in Cloudflare Workers logs).
+
+## Security headers and hardening
+
+- `src/hooks.server.ts` adds `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, HSTS (on HTTPS) and `X-Robots-Tag` to every response, and sets `Cache-Control: private, no-store` on every app page. `_headers` (project root) does the same for static files.
+- **Content-Security-Policy** — generated by SvelteKit for production builds (`vite.config.ts`, mode `auto`): pages the Worker renders get a fresh script nonce per request; the prebuilt app screens carry the same policy as a `<meta>` tag with script hashes. Scripts load only from the site itself (the theme script is the static file `static/theme-init.js`, not inline); network connections only to the site and the Convex deployment; framing is refused.
+- **Errors** — unexpected server errors are logged with a short reference and shown to the visitor as a generic message with that reference; stack traces never reach the browser.
+- **Public endpoints** — the partner application form is rate limited (`src/convex/lib/rateLimit.ts`) and its fields are length-checked; the Paystack webhook signature is compared in constant time and malformed bodies are refused. Sign-in lockout and the password-reset cap are described under *Account security*.
+- The full assessment is in [docs/audits/security-findings.md](docs/audits/security-findings.md).
+
+## Automations
+
+`src/convex/workflows.ts` is a small workflow manager on Convex's own scheduler and crons (`src/convex/crons.ts`). Every run is recorded in the `workflowRuns` table with the result of each step, and shown live on **Admin → Automations**, where an administrator can also start any workflow immediately ("Run now" / "Run all now").
+
+| Workflow | Schedule | Steps |
+| --- | --- | --- |
+| Reminders & delivery | Every hour (minute 5) | Remind patients about confirmed lab appointments in the next 24 hours (once each) · cancel appointment requests whose time passed unapproved and tell both sides · re-send messages stuck in the queue for 10+ minutes |
+| Daily operations | 06:00 Lagos time | Remove expired public offers from the catalogue · send one overdue-invoice digest to management and accounts · flag past appointments with no outcome · recalculate the dashboard figures · security clean-up (expired sessions, old reset links and sign-in challenges, stale lockout counters, run history older than 90 days) |
+
+Each step is its own transaction with bounded reads, so a failing step is recorded and never undoes or blocks the others. A workflow cannot be started twice at once.
+
+## Notifications, toasts and ⓘ guides
+
+- **Toasts** — one toast system for the whole app (`src/lib/stores/toast.svelte.ts`). Toasts pause while hovered or focused, repeated messages merge with a counter, at most four show at once, and errors are announced to screen readers immediately while other toasts wait politely.
+- **Live notifications** — a new in-app notification appears as a toast the moment it arrives (with an *Open* button when it links somewhere).
+- **Device alerts** — the bell menu has a *Device alerts* switch. It asks for permission only when the user turns it on. With VAPID keys configured on Convex, alerts arrive even when GBridge is closed (Web Push). Pushes carry **no medical details**: the phone shows a generic "You have a new notification" and opening it shows the real one inside the signed-in app. Without VAPID keys, alerts still appear while a GBridge tab is open in the background. Signing out removes the browser's subscription.
+- **ⓘ guides** — every dashboard figure has an ⓘ explaining what it counts (`src/lib/hints.ts`), and key screens (pricing, discounts, requests, results, billing, appointments, claims, pre-authorisation, audit, automations) explain their workflow from the page title. They open on hover, keyboard focus or tap, and close with Escape.
+- **Installable app** — `static/manifest.webmanifest` and the icons in `static/icons/` let staff install GBridge on a phone or desktop. The service worker (`static/sw.js`) caches nothing, so a deploy is never hidden behind an old copy.
+
+## Keeping hosting costs low
+
+Two things are billed by usage: Cloudflare Worker requests and Convex database reads (egress). Both are kept small by design.
+
+- **Prebuilt app screens** — the 72 app screens without an id in the address (`/lab`, `/lab/orders`, `/admin/users`…) are built once at deploy time and served as static files (`export const prerender = true` in `src/routes/+layout.ts`). Opening or refreshing them never runs the Worker. The Worker handles only the four public pages, the crawler files, and pages with an id (`[id]`, `[token]`, `[code]` folders opt out with `prerender = false`). After the first load, moving around the app happens in the browser and talks to Convex directly.
+- **Static file rules** — `_headers` gives the prebuilt screens the same security headers as Worker pages, plus `noindex` and `Cache-Control: no-cache` (so a new deploy shows up on the next visit).
+- **Public pages** — the price list is read from Convex at most once a minute per Worker instance (`src/lib/server/catalog.ts`), and public pages and crawler files are kept in Cloudflare's edge cache for a few minutes (`src/hooks.server.ts`; this takes effect on a custom domain — `*.workers.dev` has no edge cache).
+- **Live queries read only open work** — sidebar badges and the work-queue cards count only requests that are still in progress, through the `by_status` / `by_clinic_status` indexes. Finished requests are never re-read for a badge.
+- **Lifetime figures come from a snapshot** — revenue, discounts, top tests, partner-clinic totals and message totals need every order, invoice and payment, so they are calculated in one place (`src/convex/lib/snapshots.ts`) and stored in the `snapshots` table. The snapshot is recalculated when the lab overview, the partner-clinic list or the admin console opens and it is more than five minutes old, by the *Refresh* button on the lab overview, and every morning by the Daily operations automation. Live screens read that one small document instead of whole tables.
+- **Lists are capped** — request lists return the newest 300 (at most 500) and leave out the step-by-step timeline, which only the request page needs.
+- Details and measurements: [docs/audits/performance-and-cost.md](docs/audits/performance-and-cost.md).
+
+## Icons
+
+Screens describe ideas with emoji (`src/lib/emoji.ts`), but emoji fonts look different on Windows, Android and iPhone. `src/lib/components/ui/Glyph.svelte` draws each one as a vector icon on a lit, shaded tile in a brand colour (`src/lib/glyphs.ts` maps emoji to icons and colours), so stat cards, the sidebar, empty states, toasts, appointment cards and the home page look the same on every device. The icons are inline SVG from the Lucide set the app already uses: no image files and no extra requests. Server-written notification titles that start with an emoji get the same treatment (`EmojiText.svelte`). To add one, map the emoji in `glyphs.ts`; an unmapped emoji still shows as itself.
 
 ## Light and dark theme
 
@@ -160,7 +217,12 @@ src/
     lib/totp.ts           RFC 6238 authenticator codes and recovery codes (Web Crypto)
     orders.ts             Request lifecycle, results, certification, delivery
     clinics.ts patients.ts discounts.ts billing.ts reports.ts admin.ts dashboard.ts catalog.ts messaging.ts
-    http.ts               Paystack webhook (HMAC-SHA512 verified)
+    http.ts               Paystack webhook (HMAC-SHA512 verified, constant-time compare)
+    workflows.ts crons.ts Workflow manager, run ledger and schedules (Admin → Automations)
+    lib/workflows.ts      Workflow and step definitions shared with the admin screen
+    push.ts               Device alerts: push subscriptions and payload-free Web Push (VAPID, Web Crypto)
+    lib/rateLimit.ts      Fixed-window limits for signed-out mutations
+    lib/snapshots.ts      Lifetime dashboard figures (stored snapshot) and live open-work counts
     lib/hospital.ts       Hospital vocabularies (departments, triage, wards, drugs, payers, NHIS schemes, claim states …)
     lib/hospitalServer.ts Insurance cover lookup, insurer / patient split, running bills
     hospital/             common (dashboard, chart, staff) · opd · ipd · pharmacy · labs · billing · nhis · ops (tasks, roster) · seed
@@ -171,7 +233,14 @@ src/
     components/layout     AppShell and Logo
     utils/pdf.ts          Report and invoice PDFs (letterhead, tables, QR verification)
     nav.ts                Navigation for every portal
+    hints.ts              ⓘ guide text for dashboard figures
+    glyphs.ts             Emoji → vector icon tiles (with components/ui/Glyph.svelte)
+    push.svelte.ts        Browser side of device alerts
+    seo/                  Site facts, public-page list, FAQ text and JSON-LD builders
+    server/               Server-only helpers for the public pages (live catalogue, text responses)
   routes/                 Public pages + /lab, /admin, /clinic, /patient, /hospital route trees
+                          robots.txt, sitemap.xml, llms.txt, llms-full.txt are generated routes
+  hooks.server.ts         Security headers, indexing rules, cache policy, error logging
   env.ts                  SvelteKit 3 explicit environment variables (PUBLIC_CONVEX_URL)
 ```
 
@@ -189,9 +258,11 @@ src/
    npx convex env set PAYSTACK_SECRET_KEY sk_live_xxx
    ```
    Point the Paystack webhook to `https://<deployment>.convex.site/paystack/webhook`.
+   Optional, for device alerts while GBridge is closed: run `npm run vapid` and set the three values it describes (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT=mailto:...`) with `npx convex env set`. Keep the private key out of the repository.
 2. **Cloudflare:** put `PUBLIC_CONVEX_URL` (the production Convex URL) in `.env.production.local`, sign in once with `npx cf auth login`, then `npm run deploy:web`. It builds the site and publishes it, pages and static assets together, as the Worker `gbridge-diagnostics`. Then set `SITE_URL` on the production Convex deployment to the site's address. The live site is https://gbridge-diagnostics.godwinefu.workers.dev.
 3. Sign in at `/setup` on the production URL to create the owner account. Do not load demo data in production.
-4. WhatsApp: business-initiated messages need **approved message templates** in Meta Business Manager. The dispatcher currently sends text messages, which Meta only delivers inside a 24-hour customer-service window (see roadmap).
+4. **Search and answer engines (manual steps):** after moving to a custom domain, submit `https://your-domain/sitemap.xml` in Google Search Console and Bing Webmaster Tools. Real contact details (address, phone, opening hours, accreditation numbers) are not invented by the app: add them to the lab profile in *Admin → Settings* and to `src/lib/seo/site.ts` before relying on the structured data for local search.
+5. WhatsApp: business-initiated messages need **approved message templates** in Meta Business Manager. The dispatcher currently sends text messages, which Meta only delivers inside a 24-hour customer-service window (see roadmap).
 
 ---
 
@@ -201,8 +272,7 @@ src/
 - **WhatsApp templates**: switch the dispatcher to approved templates (`results_ready`, `invoice_issued`, `payment_received`) and attach the PDF as a document message.
 - **Store PDFs** in Convex file storage or Cloudflare R2 at certification, so email and WhatsApp carry a signed link to the exact certified document.
 - **Sample barcode labels**: print accession labels (Code-128) at collection; scan-to-open on the bench worklist.
-- **Rate limiting** on sign-in, partner application and public verification endpoints.
-- **SSR/prerender the public site** for SEO (the app is currently client-rendered).
+- **Rate limiting** for the remaining public lookups (report verification and invoice links are queries, so they rely on unguessable codes today; a Cloudflare rate-limiting rule in front of the Worker would add a cap).
 
 ### Laboratory quality
 - **QC module**: control lots, Levey-Jennings charts, Westgard rules, block certification when QC fails.
@@ -227,7 +297,7 @@ src/
 - **Pharmacy procurement**: suppliers, purchase orders and goods received notes feeding restock.
 
 ### Experience
-- **Offline-tolerant front desk** (PWA) for unreliable connectivity.
+- **Offline-tolerant front desk** for unreliable connectivity (the app is installable today; offline queuing of actions is not built).
 - **Bulk referrals** (CSV upload) for large partners; clinic-side result acknowledgement.
 - **Patient self-registration** from a clinic QR code, with consent capture.
 - Multi-branch support (collection centres feeding a central lab) and multilingual patient messages.

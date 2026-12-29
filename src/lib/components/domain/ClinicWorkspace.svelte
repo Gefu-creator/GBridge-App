@@ -163,14 +163,14 @@
 				<p class="section-title">Dashboard users</p>
 				<button class={['btn btn-primary btn-sm', !canEdit && 'hidden']} onclick={() => (userOpen = true)}><UserPlus size={14} /> Add user</button>
 			</div>
-			<table class="table">
+			<div class="overflow-x-auto"><table class="table">
 				<thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Last sign-in</th></tr></thead>
 				<tbody>
 					{#each q.data!.users as u (u._id)}
 						<tr><td class="font-semibold">{u.name}</td><td>{u.email}</td><td>{ROLES[u.role]}</td><td><Badge tone={u.status === 'active' ? 'emerald' : 'rose'} dot>{u.status}</Badge></td><td class="text-slate-500">{u.lastLoginAt ? ago(u.lastLoginAt) : 'Never'}</td></tr>
 					{/each}
 				</tbody>
-			</table>
+			</table></div>
 		</div>
 	{:else if tab === 'practitioners'}
 		<PractitionerManager clinicId={lab ? clinicId : undefined} />

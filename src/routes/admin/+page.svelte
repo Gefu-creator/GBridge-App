@@ -1,8 +1,9 @@
 <script lang="ts">
-	import { useQuery } from 'convex-svelte';
+	import { onMount } from 'svelte';
+	import { useConvexClient, useQuery } from 'convex-svelte';
 	import { Activity, KeyRound, Mail, MessageCircle, ShieldCheck, UserX, Users, Wallet } from '@lucide/svelte';
 	import { api } from '#lib/convex.ts';
-	import { withToken } from '#lib/stores/session.svelte.ts';
+	import { tok, withToken } from '#lib/stores/session.svelte.ts';
 	import { ROLES } from '#convex/lib/constants.ts';
 	import { ago } from '#lib/utils/format.ts';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
@@ -10,6 +11,9 @@
 	import Loading from '#lib/components/ui/Loading.svelte';
 
 	const q = useQuery(api.admin.systemStats, () => withToken());
+	const client = useConvexClient();
+	// Delivered-message totals come from the lab snapshot; refresh it if stale.
+	onMount(() => void client.mutation(api.dashboard.refreshLab, { token: tok() }).catch(() => {}));
 	const d = $derived(q.data);
 </script>
 

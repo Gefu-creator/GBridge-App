@@ -26,7 +26,7 @@
 
 <svelte:head><title>Billing & payments · GBridge Lab</title></svelte:head>
 
-<PageHeader eyebrow="Finance" title="Billing & payments" subtitle="Invoices raised on confirmation, payment links, and every payment received across channels." />
+<PageHeader eyebrow="Finance" title="Billing & payments" info="Confirming a request raises its invoice and a payment link. Payments by cash, POS, transfer, USSD or online are recorded here and a receipt is sent automatically." subtitle="Invoices raised on confirmation, payment links, and every payment received across channels." />
 
 <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 	<StatCard label="Total invoiced" value={naira(totals.billed, 0)} icon={Receipt} tone="brand" />

@@ -1,5 +1,6 @@
 import { ConvexError, v } from 'convex/values';
 import { mutation, query } from './_generated/server';
+import { LAB_KEY, readSnapshot, type LabSnapshot } from './lib/snapshots';
 import { ADMIN_ROLES, LAB_ROLES } from './lib/constants';
 import { createAccount } from './lib/accounts';
 import { audit, getSettings, hashPassword, publicUser, queueMessage, randomToken, requireRole, revokeSessions, siteUrl, tempPassword } from './lib/server';
@@ -197,20 +198,32 @@ export const systemStats = query({
 	args: { token: v.string() },
 	handler: async (ctx, { token }) => {
 		await requireRole(ctx, token, ADMIN_ROLES);
-		const [users, sessions, messages, logs] = await Promise.all([
-			ctx.db.query('users').collect(),
-			ctx.db.query('sessions').collect(),
-			ctx.db.query('messages').collect(),
+		const now = Date.now();
+		const [users, sessions, failed, queued, snap, logs] = await Promise.all([
+			ctx.db.query('users').take(5000),
+			ctx.db
+				.query('sessions')
+				.withIndex('by_expires', (q) => q.gt('expiresAt', now))
+				.take(5000),
+			ctx.db
+				.query('messages')
+				.withIndex('by_status', (q) => q.eq('status', 'failed'))
+				.take(1000),
+			ctx.db
+				.query('messages')
+				.withIndex('by_status', (q) => q.eq('status', 'queued'))
+				.take(1000),
+			readSnapshot<LabSnapshot>(ctx, LAB_KEY),
 			ctx.db.query('auditLogs').order('desc').take(12)
 		]);
 		const roleCounts: Record<string, number> = {};
 		for (const u of users) roleCounts[u.role] = (roleCounts[u.role] ?? 0) + 1;
-		const msg: Record<string, number> = {};
-		for (const m of messages) msg[m.status] = (msg[m.status] ?? 0) + 1;
+		// Failed and queued are live (small, actionable); delivered totals come from the lab snapshot.
+		const msg: Record<string, number> = { ...(snap?.data.messages ?? {}), failed: failed.length, queued: queued.length };
 		return {
 			users: users.length,
 			suspended: users.filter((u) => u.status === 'suspended').length,
-			activeSessions: sessions.filter((s) => s.expiresAt > Date.now()).length,
+			activeSessions: sessions.length,
 			roleCounts,
 			messages: msg,
 			recentActivity: logs,

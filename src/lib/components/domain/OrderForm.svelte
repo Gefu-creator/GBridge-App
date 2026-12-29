@@ -172,7 +172,7 @@
 	}
 </script>
 
-<form class="grid gap-6 xl:grid-cols-[1fr_380px]" onsubmit={submit}>
+<form class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]" onsubmit={submit}>
 	<div class="space-y-6">
 		<!-- Patient -->
 		<section class="card card-pad">

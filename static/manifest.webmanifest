@@ -1,0 +1,23 @@
+{
+	"name": "GBridge Diagnostic Centers",
+	"short_name": "GBridge",
+	"description": "Book appointments, see certified results and pay invoices with GBridge Diagnostic Centers.",
+	"id": "/",
+	"start_url": "/login?resume=1",
+	"scope": "/",
+	"display": "standalone",
+	"orientation": "portrait-primary",
+	"background_color": "#0b1f4d",
+	"theme_color": "#0b1f4d",
+	"lang": "en-NG",
+	"categories": ["health", "medical"],
+	"icons": [
+		{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+		{ "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+		{ "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+	],
+	"shortcuts": [
+		{ "name": "Test prices", "url": "/tests", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+		{ "name": "Verify a report", "url": "/verify", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+	]
+}

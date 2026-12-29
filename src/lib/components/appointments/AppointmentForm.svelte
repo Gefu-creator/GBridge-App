@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Glyph from '#lib/components/ui/Glyph.svelte';
 	import { useConvexClient, useQuery } from 'convex-svelte';
 	import { api, type Id } from '#lib/convex.ts';
 	import { tok } from '#lib/stores/session.svelte.ts';
@@ -37,7 +38,7 @@
 				notes: notes || undefined
 			});
 			toast.success(
-				side === 'lab' ? '📅 Patient scheduled' : '📅 Request sent',
+				side === 'lab' ? 'Patient scheduled' : 'Request sent',
 				`${res.appointmentNo} · ${side === 'lab' ? 'the patient has been asked to approve it.' : 'the lab will confirm it shortly.'}`
 			);
 			patient = null;
@@ -53,7 +54,7 @@
 	}
 </script>
 
-<Modal bind:open size="lg" title={side === 'lab' ? '📅 Schedule a patient' : '📅 Book an appointment'} subtitle={side === 'lab' ? 'The patient approves the time from their dashboard.' : 'Pick a time that suits you. The lab approves it from theirs.'}>
+<Modal bind:open size="lg" title={side === 'lab' ? 'Schedule a patient' : 'Book an appointment'} subtitle={side === 'lab' ? 'The patient approves the time from their dashboard.' : 'Pick a time that suits you. The lab approves it from theirs.'}>
 	<form id="appt-form" class="space-y-5" onsubmit={submit}>
 		{#if side === 'lab'}
 			<div><span class="label">Patient <span class="text-rose-500">*</span></span><PatientPicker bind:value={patient} /></div>
@@ -64,7 +65,7 @@
 				{#each Object.entries(LAB_VISIT_TYPES) as [key, v] (key)}
 					<label class="choice-3d {type === key ? 'choice-3d-on' : ''}">
 						<input type="radio" class="sr-only" name="visit-type" value={key} bind:group={type} />
-						<span class="text-3xl" aria-hidden="true">{v.emoji}</span>
+						<Glyph emoji={v.emoji} size="md" />
 						<span class="text-xs font-semibold text-slate-700">{v.label}</span>
 					</label>
 				{/each}

@@ -1,8 +1,10 @@
 import { ConvexError, v } from 'convex/values';
 import { mutation, query } from './_generated/server';
 import type { Doc, Id } from './_generated/dataModel';
+import { LAB_KEY, readSnapshot, type LabSnapshot } from './lib/snapshots';
 import { ADMIN_ROLES, COUNCILS } from './lib/constants';
 import { createAccount } from './lib/accounts';
+import { rateLimit } from './lib/rateLimit';
 import {
 	audit,
 	ids,
@@ -76,12 +78,14 @@ export const list = query({
 	args: { token: v.string(), status: v.optional(v.string()) },
 	handler: async (ctx, { token, status }) => {
 		await requireLab(ctx, token);
-		const clinics = await ctx.db.query('clinics').order('desc').collect();
+		const [clinics, snap] = await Promise.all([ctx.db.query('clinics').order('desc').take(500), readSnapshot<LabSnapshot>(ctx, LAB_KEY)]);
 		const filtered = status ? clinics.filter((c) => c.status === status) : clinics;
+		const empty = { orders: 0, pending: 0, completed: 0, gross: 0, discounts: 0, billed: 0, paid: 0, lastOrderAt: null };
+		// Per-clinic totals come from the lab snapshot instead of reading every clinic's orders on every change.
 		return Promise.all(
 			filtered.map(async (c) => ({
 				...c,
-				stats: await clinicStats(ctx, c._id),
+				stats: snap?.data.perClinic[c._id] ?? empty,
 				rules: (
 					await ctx.db
 						.query('discountRules')
@@ -231,6 +235,10 @@ export const apply = mutation({
 	args: { ...clinicFields, message: v.optional(v.string()) },
 	handler: async (ctx, { message, ...data }) => {
 		validateClinic(data);
+		if (Object.values(data).some((v) => typeof v === 'string' && v.length > 300) || (message?.length ?? 0) > 2000)
+			throw new ConvexError('One of the fields is too long.');
+		// Signed-out form: cap applications so it cannot be used to flood the lab or send mail to arbitrary addresses.
+		await rateLimit(ctx, 'clinics.apply', 20, 60 * 60_000, 'We are receiving a lot of applications right now. Please try again in an hour.');
 		const existing = await ctx.db
 			.query('clinics')
 			.withIndex('by_email', (q) => q.eq('email', data.email.toLowerCase()))

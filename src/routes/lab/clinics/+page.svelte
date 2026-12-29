@@ -20,6 +20,11 @@
 	const client = useConvexClient();
 	const viewer = useViewer();
 	const q = useQuery(api.clinics.list, () => withToken());
+	// Partner totals come from the lab snapshot; recalculate it if it is more than five minutes old.
+	$effect(() => {
+		const t = tok();
+		if (t) client.mutation(api.dashboard.refreshLab, { token: t }).catch(() => {});
+	});
 	let tab = $state('active');
 	let term = $state('');
 	const all = $derived(q.data ?? []);

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import { fade, fly } from 'svelte/transition';
 	import { page } from '$app/state';
 	import {
@@ -27,6 +27,16 @@
 	let { children, transparent = false }: { children: Snippet; transparent?: boolean } = $props();
 	let open = $state(false);
 	let scrolled = $state(false);
+	// The sign-in state lives in localStorage, so it is only known in the browser. Waiting for mount keeps the server HTML and hydration identical.
+	let mounted = $state(false);
+	const checkScroll = () => (scrolled = window.scrollY > 24);
+	onMount(() => {
+		mounted = true;
+		// The page can open already scrolled (a /#how link, a refresh mid-page, Back): set the header to match.
+		checkScroll();
+		requestAnimationFrame(checkScroll);
+	});
+	const signedIn = $derived(mounted && !!session.token);
 
 	const links = [
 		{ label: 'Home', href: '/', icon: House },
@@ -47,7 +57,9 @@
 	});
 </script>
 
-<svelte:window onscroll={() => (scrolled = window.scrollY > 24)} />
+<svelte:window onscroll={checkScroll} onhashchange={checkScroll} />
+
+<a href="#main" class="sr-only z-[70] rounded-full bg-white px-4 py-2 font-semibold text-navy-900 focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
 
 <header class="fixed inset-x-0 top-0 z-40 transition-all duration-300 {solid ? 'border-b border-slate-200/70 bg-white/85 shadow-sm backdrop-blur-xl' : 'bg-transparent'}">
 	<div class="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3.5 sm:px-6">
@@ -63,7 +75,7 @@
 		<div class="ml-auto flex items-center gap-2">
 			<ThemeToggle class={solid ? 'border-slate-200 text-slate-600 hover:border-brand-300 hover:text-brand-600' : 'border-white/20 bg-white/10 text-white hover:bg-white/20'} />
 			<a href="/verify" class="hidden rounded-full px-4 py-2 text-sm font-semibold sm:block {solid ? 'text-slate-700 hover:bg-slate-100' : 'text-white hover:bg-white/10'}">Verify report</a>
-			<a href={session.token ? '/login?resume=1' : '/login'} class="btn btn-primary"><LogIn size={16} /> {session.token ? 'Dashboard' : 'Sign in'}</a>
+			<a href={signedIn ? '/login?resume=1' : '/login'} class="btn btn-primary"><LogIn size={16} /> {signedIn ? 'Dashboard' : 'Sign in'}</a>
 		</div>
 	</div>
 </header>
@@ -94,9 +106,9 @@
 	</div>
 {/if}
 
-<div class="min-h-screen bg-white">
+<main id="main" class="min-h-screen bg-white">
 	{@render children()}
-</div>
+</main>
 
 <footer id="contact" class="gradient-navy text-white">
 	<div class="mx-auto grid max-w-7xl gap-10 px-6 py-16 md:grid-cols-4">

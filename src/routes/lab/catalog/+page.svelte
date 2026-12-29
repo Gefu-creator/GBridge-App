@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Glyph from '#lib/components/ui/Glyph.svelte';
 	import { useConvexClient, useQuery } from 'convex-svelte';
 	import { Pencil, Plus, TestTubes, Trash } from '@lucide/svelte';
 	import { api, type Doc, type Id } from '#lib/convex.ts';
@@ -91,7 +92,7 @@
 <svelte:head><title>Test catalog · GBridge Lab</title></svelte:head>
 
 <PageHeader eyebrow="Configuration" title="Test catalog" subtitle="The exclusive list of tests, prices, sample types and result parameters used across every dropdown.">
-	{#snippet actions()}{#if canEdit}<a class="btn btn-outline" href="/admin/pricing">💰 Prices & discounts</a><button class="btn btn-primary" onclick={() => edit()}><Plus size={16} /> Add test</button>{/if}{/snippet}
+	{#snippet actions()}{#if canEdit}<a class="btn btn-outline" href="/admin/pricing"><Glyph emoji="💰" bare /> Prices & discounts</a><button class="btn btn-primary" onclick={() => edit()}><Plus size={16} /> Add test</button>{/if}{/snippet}
 </PageHeader>
 
 <div class="card">

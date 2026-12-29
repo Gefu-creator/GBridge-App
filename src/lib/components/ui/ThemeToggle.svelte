@@ -1,9 +1,13 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { Moon, Sun } from '@lucide/svelte';
 	import { theme } from '#lib/stores/theme.svelte.ts';
 
 	let { class: cls = '' }: { class?: string } = $props();
-	const dark = $derived(theme.resolved === 'dark');
+	// Server HTML always shows the light-mode state; switch once mounted so hydration matches.
+	let mounted = $state(false);
+	onMount(() => (mounted = true));
+	const dark = $derived(mounted && theme.resolved === 'dark');
 </script>
 
 <button

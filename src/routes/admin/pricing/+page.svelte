@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Glyph from '#lib/components/ui/Glyph.svelte';
 	import { useConvexClient, useQuery } from 'convex-svelte';
 	import { Pencil } from '@lucide/svelte';
 	import { api, type Doc } from '#lib/convex.ts';
@@ -74,7 +75,7 @@
 
 <svelte:head><title>Test pricing · GBridge Admin</title></svelte:head>
 
-<PageHeader eyebrow="Enterprise" title="💰 Test pricing & discounts" subtitle="Change a price or add a discount here and it shows straight away on the public price list, every test dropdown and every new request. Invoices already issued keep their amounts." />
+<PageHeader eyebrow="Enterprise" title="Test pricing & discounts" info="Set the list price and an optional public offer per test. A request uses the better of the public offer and the clinic’s partner discount — they never stack. Already-issued invoices keep their amounts." subtitle="Change a price or add a discount here and it shows straight away on the public price list, every test dropdown and every new request. Invoices already issued keep their amounts." />
 
 <div class="grid gap-4 sm:grid-cols-3">
 	<StatCard label="Tests in the catalogue" value={all.length} emoji="🧪" tone="brand" />
@@ -117,11 +118,11 @@
 	{/if}
 </div>
 
-<Modal bind:open title={current ? `💰 ${current.name}` : 'Edit price'} subtitle={current?.code}>
+<Modal bind:open title={current ? current.name : 'Edit price'} subtitle={current?.code}>
 	<form id="price-form" class="space-y-4" onsubmit={save}>
-		<Field label="List price (₦)" required><input class="input" type="number" min="0" step="any" bind:value={f.price} required /></Field>
+		<Field label="List price (₦)" required info="The standard walk-in price before any discount."><input class="input" type="number" min="0" step="any" bind:value={f.price} required /></Field>
 		<div class="grid gap-4 sm:grid-cols-2">
-			<Field label="Discount">
+			<Field label="Discount" info="A public offer shown on the price list. Partner clinics get whichever is better: this offer or their own discount.">
 				<select class="input select" bind:value={f.type}>
 					<option value="none">No discount</option>
 					<option value="percent">Percentage (%)</option>
@@ -135,7 +136,7 @@
 			{/if}
 		</div>
 		<div class="flex items-center justify-between gap-3 rounded-2xl bg-emerald-50 p-4">
-			<p class="text-sm font-semibold text-emerald-800">👀 Patients will see</p>
+			<p class="text-sm font-semibold text-emerald-800"><Glyph emoji="👀" bare /> Patients will see</p>
 			<Price test={preview} size="lg" decimals={2} />
 		</div>
 	</form>

@@ -71,7 +71,7 @@
 			{#if d.recent.length === 0}
 				<EmptyState title="No requests yet" body="Refer your first patient to GBridge." icon={ClipboardList}><a href="/clinic/requests/new" class="btn btn-primary mt-4">Refer a patient</a></EmptyState>
 			{:else}
-				<table class="table">
+				<div class="overflow-x-auto"><table class="table">
 					<thead><tr><th>Patient</th><th>Tests</th><th>Status</th><th class="text-right">Amount</th></tr></thead>
 					<tbody>
 						{#each d.recent as o (o._id)}
@@ -83,7 +83,7 @@
 							</tr>
 						{/each}
 					</tbody>
-				</table>
+				</table></div>
 			{/if}
 		</div>
 		<div class="card card-pad space-y-3">

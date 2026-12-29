@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EmojiText from '#lib/components/ui/EmojiText.svelte';
 	import { useConvexClient, useQuery } from 'convex-svelte';
 	import { goto } from '$app/navigation';
 	import { Bell, CheckCheck } from '@lucide/svelte';
@@ -25,7 +26,7 @@
 	{#each notes.data?.items ?? [] as n (n._id)}
 		<button class="flex w-full items-start gap-4 p-5 text-left hover:bg-slate-50" onclick={() => open(n._id, n.link)}>
 			<span class="grid size-10 shrink-0 place-items-center rounded-full {n.read ? 'bg-slate-100 text-slate-400' : 'bg-coral-500/10 text-coral-600'}"><Bell size={16} /></span>
-			<span class="flex-1"><span class="block font-semibold text-slate-800">{n.title}</span><span class="block text-sm text-slate-500">{n.body}</span></span>
+			<span class="flex-1"><span class="block font-semibold text-slate-800"><EmojiText text={n.title} /></span><span class="block text-sm text-slate-500">{n.body}</span></span>
 			<span class="text-xs whitespace-nowrap text-slate-400">{dateTime(n._creationTime)}</span>
 		</button>
 	{:else}

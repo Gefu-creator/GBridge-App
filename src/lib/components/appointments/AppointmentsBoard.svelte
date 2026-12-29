@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Glyph from '#lib/components/ui/Glyph.svelte';
 	import { useQuery } from 'convex-svelte';
 	import { api } from '#lib/convex.ts';
 	import { withToken } from '#lib/stores/session.svelte.ts';
@@ -34,9 +35,9 @@
 	// Land on whatever is waiting for this person, until they pick a tab themselves.
 	const current = $derived((tab || (groups.approve.length ? 'approve' : 'upcoming')) as keyof typeof groups);
 	const tabs = $derived([
-		{ id: 'approve', label: '⏳ Needs your approval', count: groups.approve.length },
-		{ id: 'upcoming', label: '📅 Upcoming', count: groups.upcoming.length },
-		{ id: 'history', label: '🗂️ History', count: groups.history.length }
+		{ id: 'approve', emoji: '⏳', label: 'Needs your approval', count: groups.approve.length },
+		{ id: 'upcoming', emoji: '📅', label: 'Upcoming', count: groups.upcoming.length },
+		{ id: 'history', emoji: '🗂', label: 'History', count: groups.history.length }
 	]);
 </script>
 
@@ -45,9 +46,10 @@
 <PageHeader
 	eyebrow={side === 'lab' ? 'Laboratory' : 'My care'}
 	title="Appointments"
+	info={side === 'lab' ? 'A patient’s booking waits for your approval; a time you schedule waits for the patient’s. Both sides are notified at every step, and the workflow sends a reminder the day before.' : 'Your booking waits for the lab to approve it; a time the lab proposes waits for you. You are notified at every step, and reminded the day before.'}
 	subtitle={side === 'lab' ? 'Schedule patients and approve the visits they ask for.' : 'Book a visit and approve times the lab proposes for you.'}
 >
-	{#snippet actions()}{#if canBook}<button class="btn btn-primary" onclick={() => (bookOpen = true)}>📅 {side === 'lab' ? 'Schedule a patient' : 'Book appointment'}</button>{/if}{/snippet}
+	{#snippet actions()}{#if canBook}<button class="btn btn-primary" onclick={() => (bookOpen = true)}><Glyph emoji="📅" bare plain /> {side === 'lab' ? 'Schedule a patient' : 'Book appointment'}</button>{/if}{/snippet}
 </PageHeader>
 
 {#if side === 'lab'}<SearchInput bind:value={term} placeholder="Search by patient or appointment number…" class="mb-4 sm:w-96" />{/if}

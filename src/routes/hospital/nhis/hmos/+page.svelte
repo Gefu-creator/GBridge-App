@@ -142,7 +142,7 @@
 		<Field label="Annual limit (₦)" hint="Leave blank for no limit."><input class="input" type="number" min="0" bind:value={p.annualLimit} /></Field>
 		<label class="flex items-center gap-2 self-end pb-3 text-sm"><input type="checkbox" bind:checked={p.active} /> Active</label>
 		<Field label="Covered services" class="sm:col-span-2">
-			<div class="flex flex-wrap gap-2">{#each COVER as k (k)}<label class={['chip cursor-pointer capitalize', p.coverage[k] && 'chip-active']}><input type="checkbox" class="sr-only" bind:checked={p.coverage[k]} /> {k}</label>{/each}</div>
+			<div class="flex flex-wrap gap-2">{#each COVER as k (k)}<label class={['chip relative cursor-pointer capitalize', p.coverage[k] && 'chip-active']}><input type="checkbox" class="sr-only" bind:checked={p.coverage[k]} /> {k}</label>{/each}</div>
 		</Field>
 	</form>
 	{#snippet footer()}<button class="btn btn-ghost" onclick={() => (pOpen = false)}>Cancel</button><button class="btn btn-primary" form="plan" disabled={busy}>Save plan</button>{/snippet}

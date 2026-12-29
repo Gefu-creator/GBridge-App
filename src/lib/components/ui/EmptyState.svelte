@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Glyph from './Glyph.svelte';
 	import type { Component, Snippet } from 'svelte';
 	import { emojiFor } from '#lib/emoji.ts';
 	let {
@@ -13,7 +14,7 @@
 
 <div class="group flex flex-col items-center justify-center px-6 py-14 text-center">
 	{#if glyph}
-		<span class="emoji-3d size-16! text-3xl!" aria-hidden="true"><span>{glyph}</span></span>
+		<Glyph emoji={glyph} size="lg" />
 	{:else if Icon}
 		<span class="grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-emerald-50 to-brand-50 text-brand-500 ring-1 ring-brand-100"><Icon size={24} /></span>
 	{/if}

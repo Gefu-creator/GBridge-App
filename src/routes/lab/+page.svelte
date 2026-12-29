@@ -1,8 +1,10 @@
 <script lang="ts">
-	import { useQuery } from 'convex-svelte';
-	import { Activity, BadgePercent, Building, ClipboardList, FlaskConical, Plus, ShieldCheck, UserPlus, Users, Wallet } from '@lucide/svelte';
+	import { onMount } from 'svelte';
+	import { useConvexClient, useQuery } from 'convex-svelte';
+	import { Activity, BadgePercent, Building, ClipboardList, FlaskConical, Plus, RefreshCw, ShieldCheck, UserPlus, Users, Wallet } from '@lucide/svelte';
 	import { api } from '#lib/convex.ts';
-	import { withToken } from '#lib/stores/session.svelte.ts';
+	import { tok, withToken } from '#lib/stores/session.svelte.ts';
+	import { toast } from '#lib/stores/toast.svelte.ts';
 	import { useViewer } from '#lib/viewer.svelte.ts';
 	import { naira, nairaShort, ago, statusLabel } from '#lib/utils/format.ts';
 	import { SOURCES } from '#convex/lib/constants.ts';
@@ -16,7 +18,23 @@
 	import AppointmentsWidget from '#lib/components/appointments/AppointmentsWidget.svelte';
 
 	const viewer = useViewer();
-	const q = useQuery(api.dashboard.lab, () => withToken());
+	const client = useConvexClient();
+	// Start of today (the lab works in Lagos time, which is the device's time at the centre).
+	const dayStart = new Date().setHours(0, 0, 0, 0);
+	const q = useQuery(api.dashboard.lab, () => withToken({ dayStart }));
+	let refreshing = $state(false);
+	async function refresh(force = false) {
+		refreshing = true;
+		try {
+			await client.mutation(api.dashboard.refreshLab, { token: tok(), force });
+		} catch (e) {
+			if (force) toast.error(e, 'Could not refresh the figures.');
+		} finally {
+			refreshing = false;
+		}
+	}
+	// Lifetime figures are recalculated at most every five minutes, when someone opens this page.
+	onMount(() => void refresh());
 	const d = $derived(q.data);
 	let metric = $state<'orders' | 'revenue'>('orders');
 	const series = $derived((d?.days ?? []).map((x) => ({ label: x.day.slice(8), value: metric === 'orders' ? x.orders : x.revenue })));
@@ -30,8 +48,18 @@
 
 <svelte:head><title>Lab overview · GBridge</title></svelte:head>
 
-<PageHeader eyebrow="GBridge Lab" title="{greeting}, {viewer()?.name?.split(' ')[0] ?? ''}" subtitle="Live snapshot of requests, results, revenue and partner activity.">
+<PageHeader
+	eyebrow="GBridge Lab"
+	title="{greeting}, {viewer()?.name?.split(' ')[0] ?? ''}"
+	subtitle="Work queues are live. Revenue, top tests and partner totals are recalculated every few minutes."
+	infoLabel="How the lab overview works"
+	info="The four cards at the top and the latest requests update the moment anything changes. Lifetime figures (revenue, discounts, top tests, partner volume) are recalculated when this page opens if they are more than five minutes old, and every morning by the Daily operations automation."
+>
 	{#snippet actions()}
+		<button type="button" class="btn btn-ghost" onclick={() => refresh(true)} disabled={refreshing} title={d?.computedAt ? `Figures updated ${ago(d.computedAt)}` : 'Calculate figures'} aria-label="Refresh lifetime figures">
+			<RefreshCw size={16} class={['transition-transform', refreshing && 'animate-spin']} />
+			<span class="hidden text-xs sm:inline">{d?.computedAt ? ago(d.computedAt) : 'Refresh'}</span>
+		</button>
 		<a href="/lab/walk-in" class="btn btn-outline"><UserPlus size={16} /> Walk-in</a>
 		<a href="/lab/orders/new" class="btn btn-primary"><Plus size={16} /> New request</a>
 	{/snippet}

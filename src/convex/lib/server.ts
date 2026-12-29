@@ -93,6 +93,14 @@ export async function hmacSha512Hex(secret: string, payload: string) {
 	return toHex(await crypto.subtle.sign('HMAC', key, enc.encode(payload)));
 }
 
+/** Compares two strings in time that does not depend on where they differ (for signatures). */
+export function safeEqual(a: string, b: string) {
+	if (a.length !== b.length) return false;
+	let diff = 0;
+	for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+	return diff === 0;
+}
+
 /* ------------------------------------------------------------------ */
 /* Session / authorization                                             */
 /* ------------------------------------------------------------------ */
@@ -300,10 +308,15 @@ export async function audit(
 type Note = { title: string; body: string; kind: string; link?: string };
 
 async function notifyUsers(ctx: MutationCtx, users: Doc<'users'>[], note: Note) {
+	const reached: Id<'users'>[] = [];
 	for (const u of users) {
 		if (u.status !== 'active') continue;
 		await ctx.db.insert('notifications', { userId: u._id, read: false, ...note });
+		reached.push(u._id);
 	}
+	// Device alerts (Web Push) only when VAPID keys are configured on the deployment.
+	if (reached.length && process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY && process.env.VAPID_SUBJECT)
+		await ctx.scheduler.runAfter(0, internal.push.deliver, { userIds: reached });
 }
 
 export async function notifyLab(ctx: MutationCtx, note: Note, roles: Role[] = LAB_ROLES) {

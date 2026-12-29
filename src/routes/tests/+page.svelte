@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { useQuery } from 'convex-svelte';
+	import { page } from '$app/state';
 	import { Clock, FlaskConical, Info } from '@lucide/svelte';
 	import { api } from '#lib/convex.ts';
 	import Price from '#lib/components/ui/Price.svelte';
@@ -7,9 +8,18 @@
 	import SearchInput from '#lib/components/ui/SearchInput.svelte';
 	import Loading from '#lib/components/ui/Loading.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
+	import SEO from '#lib/components/SEO.svelte';
+	import Faq from '#lib/components/landing/Faq.svelte';
+	import TLDR from '#lib/components/landing/TLDR.svelte';
+	import { TESTS_FAQ } from '#lib/seo/faq.ts';
+	import { SITE } from '#lib/seo/site.ts';
+	import { faqPage, graph, organization, priceList, webPage, website } from '#lib/seo/schema.ts';
 
-	const catalog = useQuery(api.catalog.list, {});
-	let term = $state('');
+	let { data } = $props();
+	// Server-rendered list first, then the live subscription: price changes appear without a reload.
+	const catalog = useQuery(api.catalog.publicList, {}, () => ({ initialData: data.catalog }));
+	// /tests?q=lipid pre-fills the search (this is also the website search-box target in the JSON-LD).
+	let term = $state(page.url.searchParams.get('q') ?? '');
 	let cat = $state('');
 	const cats = $derived([...new Set((catalog.data ?? []).map((t) => t.category))]);
 	const rows = $derived(
@@ -18,16 +28,45 @@
 		)
 	);
 	const tat = (h: number) => (h < 24 ? `${h} hrs` : `${Math.round(h / 24)} day${h >= 48 ? 's' : ''}`);
+
+	const origin = $derived(page.url.origin);
+	const all = $derived(catalog.data ?? []);
+	const modified = $derived(all.length ? new Date(Math.max(...all.map((t) => t.updatedAt))).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10));
+	const description = $derived(
+		`Published prices in naira for ${all.length || 'every'} GBridge laboratory tests, with sample type, turnaround time and current offers. Prices update as soon as the laboratory changes them.`
+	);
+	const jsonLd = $derived(
+		graph(
+			organization(origin),
+			website(origin),
+			webPage(origin, {
+				path: '/tests',
+				name: 'GBridge test catalog and prices',
+				description,
+				modified,
+				type: 'CollectionPage',
+				trail: [
+					{ name: 'Home', path: '/' },
+					{ name: 'Test catalog and prices', path: '/tests' }
+				]
+			}),
+			priceList(origin, all),
+			faqPage(origin, '/tests', TESTS_FAQ)
+		)
+	);
 </script>
 
-<svelte:head><title>Test catalog & prices · GBridge Diagnostics</title></svelte:head>
+<SEO title="Test catalog and prices in naira" {description} path="/tests" {jsonLd} />
 
 <PublicShell>
 	<section class="gradient-hero px-6 pt-32 pb-16 text-white">
 		<div class="mx-auto max-w-6xl">
 			<p class="text-sm font-semibold tracking-widest text-sky-300 uppercase">Test catalog</p>
-			<h1 class="mt-2 text-4xl font-extrabold md:text-5xl">Transparent prices. Certified results.</h1>
+			<h1 class="mt-2 text-4xl font-extrabold md:text-5xl">How much do GBridge lab tests cost? Transparent prices, certified results.</h1>
 			<p class="mt-3 max-w-2xl text-white/70">Standard walk-in prices in Naira, with current offers shown. Partner clinics receive negotiated discounts that are applied automatically on every referral.</p>
+			<div class="mt-5 max-w-2xl">
+				<TLDR dark>Every active test is listed with its price in naira, sample type and turnaround time. A test on offer shows the lower price you pay beside the original. Prices are live and change as soon as the laboratory updates them.</TLDR>
+			</div>
 		</div>
 	</section>
 	<section class="mx-auto -mt-8 max-w-6xl px-6 pb-20">
@@ -74,4 +113,5 @@
 			<a href="/partner" class="btn bg-white text-brand-700 hover:bg-white/90">Apply for partnership</a>
 		</div>
 	</section>
+	<Faq faqs={TESTS_FAQ} id="prices-faq" heading="Questions about prices and tests" />
 </PublicShell>

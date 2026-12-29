@@ -73,7 +73,7 @@
 
 <svelte:head><title>Pre-authorisations · GBridge General Hospital</title></svelte:head>
 
-<PageHeader eyebrow="NHIS & Insurance" title="Pre-authorisation (PA) codes" subtitle="Admissions, surgery and costly services need an HMO authorisation code before care is given.">
+<PageHeader eyebrow="NHIS & Insurance" title="Pre-authorisation (PA) codes" info="Request a PA before admission, surgery or a costly service. Record the code the HMO gives you; billing uses it on the claim." subtitle="Admissions, surgery and costly services need an HMO authorisation code before care is given.">
 	{#snippet actions()}<button class="btn btn-primary" onclick={() => (reqOpen = true)}><Plus size={16} /> Request PA</button>{/snippet}
 </PageHeader>
 

@@ -20,7 +20,7 @@
 
 <svelte:head><title>Audit trail · GBridge Admin</title></svelte:head>
 
-<PageHeader eyebrow="Admin console" title="Audit trail" subtitle="Immutable record of who did what, and when — for compliance and quality assurance." />
+<PageHeader eyebrow="Admin console" title="Audit trail" info="Sign-ins, price changes, certifications, payments, refunds and account changes are written here and cannot be edited or deleted." subtitle="Immutable record of who did what, and when — for compliance and quality assurance." />
 
 <div class="card">
 	<div class="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center">

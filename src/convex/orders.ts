@@ -1,6 +1,7 @@
 import { ConvexError, v } from 'convex/values';
 import { mutation, query, type MutationCtx } from './_generated/server';
 import type { Doc, Id } from './_generated/dataModel';
+import { liveStatusCounts } from './lib/snapshots';
 import { CERTIFIER_ROLES, COUNCILS, LAB_ROLES, type Role } from './lib/constants';
 import { quote, type PricingRule } from './lib/pricing';
 import { applyPayment, createOrRefreshInvoice, sendInvoiceNotices } from './lib/billing';
@@ -98,7 +99,7 @@ function assertStatus(order: Doc<'orders'>, allowed: Doc<'orders'>['status'][], 
 		throw new ConvexError(`Cannot ${action} while the request is "${order.status.replace(/_/g, ' ')}".`);
 }
 
-export async function decorateOrder(ctx: { db: any }, o: Doc<'orders'>) {
+export async function decorateOrder<T extends Pick<Doc<'orders'>, 'patientId' | 'clinicId' | 'referringFacility' | 'source'>>(ctx: { db: any }, o: T) {
 	const patient: Doc<'patients'> | null = await ctx.db.get(o.patientId);
 	const clinic: Doc<'clinics'> | null = o.clinicId ? await ctx.db.get(o.clinicId) : null;
 	return {
@@ -126,21 +127,25 @@ export const list = query({
 	},
 	handler: async (ctx, { token, status, clinicId, source, limit }) => {
 		const viewer = await requireViewer(ctx, token);
+		// Lists show the newest requests; older ones are reached by search or the patient/clinic pages.
+		const cap = Math.min(Math.max(limit ?? 300, 1), 500);
+		const scan = source || status === 'active' ? cap * 3 : cap;
 		let rows: Doc<'orders'>[];
 		if (isLab(viewer)) {
-			if (clinicId) rows = await ctx.db.query('orders').withIndex('by_clinic', (q) => q.eq('clinicId', clinicId)).order('desc').collect();
+			if (clinicId) rows = await ctx.db.query('orders').withIndex('by_clinic', (q) => q.eq('clinicId', clinicId)).order('desc').take(scan);
 			else if (status && status !== 'active')
-				rows = await ctx.db.query('orders').withIndex('by_status', (q) => q.eq('status', status as Doc<'orders'>['status'])).order('desc').collect();
-			else rows = await ctx.db.query('orders').order('desc').take(limit ?? 1000);
+				rows = await ctx.db.query('orders').withIndex('by_status', (q) => q.eq('status', status as Doc<'orders'>['status'])).order('desc').take(scan);
+			else rows = await ctx.db.query('orders').order('desc').take(scan);
 		} else if (isClinic(viewer)) {
-			rows = await ctx.db.query('orders').withIndex('by_clinic', (q) => q.eq('clinicId', viewer.clinicId)).order('desc').collect();
+			rows = await ctx.db.query('orders').withIndex('by_clinic', (q) => q.eq('clinicId', viewer.clinicId)).order('desc').take(scan);
 		} else if (viewer.patientId) {
-			rows = await ctx.db.query('orders').withIndex('by_patient', (q) => q.eq('patientId', viewer.patientId!)).order('desc').collect();
+			rows = await ctx.db.query('orders').withIndex('by_patient', (q) => q.eq('patientId', viewer.patientId!)).order('desc').take(scan);
 		} else rows = [];
 		if (status === 'active') rows = rows.filter((o) => !['delivered', 'cancelled', 'rejected'].includes(o.status));
 		else if (status) rows = rows.filter((o) => o.status === status);
 		if (source) rows = rows.filter((o) => o.source === source);
-		return Promise.all(rows.slice(0, limit ?? 1000).map((o) => decorateOrder(ctx, o)));
+		// The step-by-step timeline is only needed on the request page (orders.get), so lists leave it out.
+		return Promise.all(rows.slice(0, cap).map(async ({ timeline: _timeline, ...o }) => decorateOrder(ctx, o)));
 	}
 });
 
@@ -194,12 +199,10 @@ export const counts = query({
 	args: { token: v.string() },
 	handler: async (ctx, { token }) => {
 		const viewer = await requireViewer(ctx, token);
-		let rows: Doc<'orders'>[] = [];
-		if (isLab(viewer)) rows = await ctx.db.query('orders').collect();
-		else if (isClinic(viewer)) rows = await ctx.db.query('orders').withIndex('by_clinic', (q) => q.eq('clinicId', viewer.clinicId)).collect();
-		const c: Record<string, number> = {};
-		for (const o of rows) c[o.status] = (c[o.status] ?? 0) + 1;
-		return c;
+		// Open work only, through the status index: finished requests are never re-read for a badge.
+		if (isLab(viewer)) return await liveStatusCounts(ctx);
+		if (isClinic(viewer) && viewer.clinicId) return await liveStatusCounts(ctx, viewer.clinicId);
+		return {} as Record<string, number>;
 	}
 });
 

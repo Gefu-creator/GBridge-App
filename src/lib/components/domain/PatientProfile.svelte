@@ -75,9 +75,11 @@
 				<a class="btn btn-primary" href="{portal === 'lab' ? '/lab/orders/new' : '/clinic/requests/new'}?patient={p._id}"><Plus size={16} /> New test request</a>
 			{/snippet}
 		</PageHeader>
+	{:else}
+		<PageHeader title="My profile" eyebrow="My care" subtitle="Your details as GBridge holds them. Ask the front desk to correct anything that is wrong." />
 	{/if}
 
-	<div class="grid gap-6 xl:grid-cols-[340px_1fr]">
+	<div class="grid grid-cols-1 gap-6 xl:grid-cols-[340px_minmax(0,1fr)]">
 		<aside class="space-y-6">
 			<section class="card overflow-hidden">
 				<div class="gradient-card px-6 pt-6 pb-14 text-white">

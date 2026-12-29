@@ -1,7 +1,17 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { BadgeCheck, CreditCard, QrCode } from '@lucide/svelte';
+	import { page } from '$app/state';
 	import PublicShell from '#lib/components/landing/PublicShell.svelte';
+	import SEO from '#lib/components/SEO.svelte';
+	import { BUILD_DATE } from '#lib/seo/site.ts';
+	import { graph, organization, webPage, website } from '#lib/seo/schema.ts';
+
+	const origin = $derived(page.url.origin);
+	const description = 'Check that a GBridge laboratory report is genuine with its verification code or QR, or open an invoice payment link. No account needed.';
+	const jsonLd = $derived(
+		graph(organization(origin), website(origin), webPage(origin, { path: '/verify', name: 'Verify a GBridge report or pay an invoice', description, modified: BUILD_DATE, trail: [{ name: 'Home', path: '/' }, { name: 'Verify a report', path: '/verify' }] }))
+	);
 
 	let code = $state('');
 	let link = $state('');
@@ -17,12 +27,12 @@
 	}
 </script>
 
-<svelte:head><title>Verify a report · Pay an invoice · GBridge Diagnostics</title></svelte:head>
+<SEO title="Verify a report or pay an invoice" {description} path="/verify" {jsonLd} />
 
 <PublicShell>
 	<section class="gradient-hero px-6 pt-32 pb-24 text-white">
 		<div class="mx-auto max-w-4xl text-center">
-			<h1 class="text-4xl font-extrabold md:text-5xl">Verify. Download. Pay.</h1>
+			<h1 class="text-4xl font-extrabold md:text-5xl">How do I verify a lab report or pay an invoice?</h1>
 			<p class="mx-auto mt-3 max-w-xl text-white/70">Every certified GBridge report carries a unique verification code and QR. Invoices carry a secure payment link.</p>
 		</div>
 	</section>

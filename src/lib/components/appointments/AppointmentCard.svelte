@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Glyph from '#lib/components/ui/Glyph.svelte';
 	import { useConvexClient } from 'convex-svelte';
 	import type { FunctionReturnType } from 'convex/server';
 	import { api } from '#lib/convex.ts';
@@ -39,9 +40,9 @@
 			busy = false;
 		}
 	}
-	const approve = () => run(() => client.mutation(api.appointments.respond, { token: tok(), id: appt._id, accept: true }), '✅ Appointment confirmed');
+	const approve = () => run(() => client.mutation(api.appointments.respond, { token: tok(), id: appt._id, accept: true }), 'Appointment confirmed');
 	const close = (outcome: 'completed' | 'no_show') =>
-		run(() => client.mutation(api.appointments.close, { token: tok(), id: appt._id, outcome }), outcome === 'completed' ? '🎉 Marked as completed' : 'Marked as missed');
+		run(() => client.mutation(api.appointments.close, { token: tok(), id: appt._id, outcome }), outcome === 'completed' ? 'Marked as completed' : 'Marked as missed');
 
 	function stop(decline: boolean) {
 		declining = decline;
@@ -60,7 +61,7 @@
 		e.preventDefault();
 		run(
 			() => client.mutation(api.appointments.reschedule, { token: tok(), id: appt._id, scheduledAt: new Date(when).getTime() }),
-			'📅 New time sent for approval'
+			'New time sent for approval'
 		);
 	};
 </script>
@@ -73,35 +74,35 @@
 	</div>
 	<div class="min-w-0 flex-1">
 		<div class="flex flex-wrap items-center gap-2">
-			<h3 class="font-bold text-slate-900">{kind.emoji} {kind.label}</h3>
-			<Badge tone={status.tone}>{status.emoji} {status.label}</Badge>
+			<h3 class="flex items-center gap-1.5 font-bold text-slate-900"><Glyph emoji={kind.emoji} bare />{kind.label}</h3>
+			<Badge tone={status.tone}><Glyph emoji={status.emoji} bare plain /> {status.label}</Badge>
 		</div>
 		<p class="mt-1 text-sm text-slate-600">
-			🕒 <time datetime={at.toISOString()}>{at.toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}, {time(appt.scheduledAt)}</time>
+			<Glyph emoji="🕒" bare /> <time datetime={at.toISOString()}>{at.toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}, {time(appt.scheduledAt)}</time>
 		</p>
-		{#if side === 'lab'}<p class="text-sm font-semibold text-slate-800">🧑 {appt.patientName} <span class="mono text-[11px] font-normal text-slate-500">{appt.patientNo} · {appt.patientPhone}</span></p>{/if}
-		{#if appt.testNames.length}<p class="mt-1 text-xs text-slate-500">🧪 {appt.testNames.join(', ')}</p>{/if}
-		{#if appt.notes}<p class="mt-1 text-xs text-slate-500">📝 {appt.notes}</p>{/if}
+		{#if side === 'lab'}<p class="text-sm font-semibold text-slate-800"><Glyph emoji="🧑" bare /> {appt.patientName} <span class="mono text-[11px] font-normal text-slate-500">{appt.patientNo} · {appt.patientPhone}</span></p>{/if}
+		{#if appt.testNames.length}<p class="mt-1 text-xs text-slate-500"><Glyph emoji="🧪" bare /> {appt.testNames.join(', ')}</p>{/if}
+		{#if appt.notes}<p class="mt-1 text-xs text-slate-500"><Glyph emoji="📝" bare /> {appt.notes}</p>{/if}
 		<p class="mt-1 text-[11px] text-slate-400">
 			{appt.appointmentNo} · time proposed by {appt.proposedBy === 'lab' ? 'GBridge Lab' : side === 'patient' ? 'you' : 'the patient'}{#if appt.cancelReason} · {appt.cancelReason}{/if}
 		</p>
-		{#if past && (appt.status === 'requested' || appt.status === 'confirmed')}<p class="mt-1 text-xs font-semibold text-amber-600">⚠️ This time has passed.</p>{/if}
+		{#if past && (appt.status === 'requested' || appt.status === 'confirmed')}<p class="mt-1 text-xs font-semibold text-amber-600"><Glyph emoji="⚠" bare plain /> This time has passed.</p>{/if}
 
 		{#if appt.canChange || appt.canClose}
 			<div class="mt-3 flex flex-wrap gap-2">
 				{#if appt.canApprove && !past}
-					<button class="btn btn-success btn-sm" disabled={busy} onclick={approve}>✅ Approve</button>
+					<button class="btn btn-success btn-sm" disabled={busy} onclick={approve}><Glyph emoji="✅" bare plain /> Approve</button>
 					<button class="btn btn-outline btn-sm" disabled={busy} onclick={() => stop(true)}>Decline</button>
 				{/if}
 				{#if appt.canConfirmForPatient && !past}
-					<button class="btn btn-success btn-sm" disabled={busy} onclick={approve} title="This patient has no portal login">📞 Patient confirmed by phone</button>
+					<button class="btn btn-success btn-sm" disabled={busy} onclick={approve} title="This patient has no portal login"><Glyph emoji="📞" bare plain /> Patient confirmed by phone</button>
 				{/if}
 				{#if appt.canClose}
-					<button class="btn btn-success btn-sm" disabled={busy} onclick={() => close('completed')}>🎉 Completed</button>
-					<button class="btn btn-outline btn-sm" disabled={busy} onclick={() => close('no_show')}>🚫 Missed</button>
+					<button class="btn btn-success btn-sm" disabled={busy} onclick={() => close('completed')}><Glyph emoji="🎉" bare plain /> Completed</button>
+					<button class="btn btn-outline btn-sm" disabled={busy} onclick={() => close('no_show')}><Glyph emoji="🚫" bare /> Missed</button>
 				{/if}
 				{#if appt.canChange}
-					<button class="btn btn-outline btn-sm" disabled={busy} onclick={() => ((when = toLocalInput(Math.max(appt.scheduledAt, Date.now()))), (moveOpen = true))}>🔁 New time</button>
+					<button class="btn btn-outline btn-sm" disabled={busy} onclick={() => ((when = toLocalInput(Math.max(appt.scheduledAt, Date.now()))), (moveOpen = true))}><Glyph emoji="🔁" bare /> New time</button>
 					{#if !appt.canApprove}<button class="btn btn-ghost btn-sm text-rose-600" disabled={busy} onclick={() => stop(false)}>Cancel</button>{/if}
 				{/if}
 			</div>
@@ -109,7 +110,7 @@
 	</div>
 </article>
 
-<Modal bind:open={moveOpen} size="sm" title="🔁 Propose a new time" subtitle="{side === 'lab' ? 'The patient' : 'The lab'} has to approve it.">
+<Modal bind:open={moveOpen} size="sm" title="Propose a new time" subtitle="{side === 'lab' ? 'The patient' : 'The lab'} has to approve it.">
 	<form id="move-{appt._id}" onsubmit={move}>
 		<Field label="Date and time" required><input class="input" type="datetime-local" min={toLocalInput(Date.now())} bind:value={when} required /></Field>
 	</form>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Glyph from '#lib/components/ui/Glyph.svelte';
 	import { useQuery } from 'convex-svelte';
 	import { BadgeCheck, BadgePercent, CreditCard, FileChartColumn, FlaskConical, HeartPulse } from '@lucide/svelte';
 	import { api } from '#lib/convex.ts';
@@ -24,7 +25,7 @@
 {:else}
 	<div class="gradient-hero relative mb-6 overflow-hidden rounded-3xl p-6 text-white md:p-8">
 		<p class="text-sm text-white/60">Hello,</p>
-		<h1 class="text-3xl font-extrabold">{d.patient.firstName} 👋</h1>
+		<h1 class="text-3xl font-extrabold">{d.patient.firstName} <Glyph emoji="👋" size="sm" class="inline-grid align-middle" /></h1>
 		<p class="mt-1 text-sm text-white/70">GBridge ID <span class="mono font-semibold text-white">{d.patient.patientNo}</span>{#if d.patient.clinicName} · referred by {d.patient.clinicName}{/if}</p>
 		<div class="mt-4 flex flex-wrap gap-2 text-xs">
 			{#if d.patient.bloodGroup}<span class="rounded-full bg-white/15 px-3 py-1">Blood group {d.patient.bloodGroup}</span>{/if}

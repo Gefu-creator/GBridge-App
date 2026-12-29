@@ -1,6 +1,8 @@
 <script lang="ts">
+	import Glyph from '#lib/components/ui/Glyph.svelte';
 	import { useQuery } from 'convex-svelte';
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import {
 		ArrowRight,
 		BadgeCheck,
@@ -32,9 +34,27 @@
 	import { api } from '#lib/convex.ts';
 	import PublicShell from '#lib/components/landing/PublicShell.svelte';
 	import Price from '#lib/components/ui/Price.svelte';
+	import SEO from '#lib/components/SEO.svelte';
+	import Faq from '#lib/components/landing/Faq.svelte';
+	import TLDR from '#lib/components/landing/TLDR.svelte';
+	import { HOME_FAQ } from '#lib/seo/faq.ts';
+	import { BUILD_DATE, SITE } from '#lib/seo/site.ts';
+	import { faqPage, graph, organization, webPage, website } from '#lib/seo/schema.ts';
 
-	const catalog = useQuery(api.catalog.list, {});
+	let { data } = $props();
+	// Server-rendered list first (so crawlers see real prices), then the live subscription takes over.
+	const catalog = useQuery(api.catalog.publicList, {}, () => ({ initialData: data.catalog }));
 	let code = $state('');
+
+	const origin = $derived(page.url.origin);
+	const jsonLd = $derived(
+		graph(
+			organization(origin),
+			website(origin),
+			webPage(origin, { path: '/', name: `${SITE.name}: ${SITE.tagline}`, description: SITE.description, modified: BUILD_DATE, trail: [{ name: 'Home', path: '/' }] }),
+			faqPage(origin, '/', HOME_FAQ)
+		)
+	);
 
 	const featured = $derived((catalog.data ?? []).filter((t) => ['FBC', 'MP', 'LIPID', 'TFT', 'HBA1C', 'PELV', 'FHP', 'EXEC'].includes(t.code)));
 	const categories = $derived([...new Set((catalog.data ?? []).map((t) => t.category))]);
@@ -56,6 +76,8 @@
 	];
 </script>
 
+<SEO title="{SITE.name}: {SITE.tagline}" description={SITE.description} path="/" {jsonLd} />
+
 <PublicShell transparent>
 	<!-- HERO -->
 	<section class="gradient-hero relative overflow-hidden pt-28 pb-24 text-white sm:pt-36">
@@ -67,12 +89,15 @@
 					Diagnostics that <span class="text-gradient">bridge</span> clinics, patients & certified results.
 				</h1>
 				<p class="mt-6 max-w-xl text-lg text-white/70">GBridge Diagnostic Centers receives referrals from partner and non-partner clinics, processes every test on an enterprise LIMS, and delivers licensed-scientist-certified results to the clinic dashboard, the patient’s WhatsApp and email — as a verifiable PDF.</p>
+				<div class="mt-6 max-w-xl">
+					<TLDR dark>GBridge is a Nigerian diagnostic laboratory with published prices, online appointments and certified results sent by WhatsApp, email and a PDF you can verify.</TLDR>
+				</div>
 				<div class="mt-8 flex flex-wrap gap-3">
 					<a href="/partner" class="btn btn-primary px-6 py-3.5 text-base"><Handshake size={18} /> Become a partner clinic</a>
 					<a href="/tests" class="btn border border-white/25 bg-white/5 px-6 py-3.5 text-base text-white hover:bg-white/15">Browse tests & prices <ArrowRight size={18} /></a>
 				</div>
 				<div class="mt-10 grid max-w-lg grid-cols-3 gap-6">
-					{#each [['45+', 'Tests & panels'], ['< 6h', 'Routine TAT'], ['100%', 'Certified reports']] as [v, l] (l)}
+					{#each [[catalog.data?.length ? `${catalog.data.length}` : '45+', 'Tests & panels'], ['< 6h', 'Routine TAT'], ['100%', 'Certified reports']] as [v, l] (l)}
 						<div><p class="text-3xl font-extrabold">{v}</p><p class="text-xs text-white/60">{l}</p></div>
 					{/each}
 				</div>
@@ -130,13 +155,13 @@
 	<section id="services" class="mx-auto max-w-7xl px-6 py-24">
 		<div class="mx-auto max-w-2xl text-center">
 			<p class="text-xs font-bold tracking-widest text-brand-600 uppercase">Services</p>
-			<h2 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">A full-spectrum diagnostic laboratory</h2>
-			<p class="mt-4 text-slate-500">From a malaria film to a viral load — one catalog, one request form, one certified report.</p>
+			<h2 id="what-tests" class="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">What tests does GBridge offer?</h2>
+			<p class="mt-4 text-slate-500">A full-spectrum diagnostic laboratory: from a malaria film to a viral load, one catalog, one request form, one certified report.</p>
 		</div>
 		<div class="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
 			{#each services as s (s.title)}
 				<div class="group card card-hover p-7">
-					<span class="grid size-14 place-items-center rounded-2xl bg-gradient-to-br {s.tone} text-3xl shadow-lg transition group-hover:scale-110 group-hover:-rotate-6" style="box-shadow: var(--shadow-3d), 0 12px 24px -12px rgb(15 23 42 / 0.45)" aria-label={s.title}>{s.emoji}</span>
+					<span class="grid size-14 place-items-center rounded-2xl bg-gradient-to-br {s.tone} text-white shadow-lg transition group-hover:scale-110 group-hover:-rotate-6" style="box-shadow: var(--shadow-3d), 0 12px 24px -12px rgb(15 23 42 / 0.45)" aria-hidden="true"><s.icon size={28} strokeWidth={2.25} class="drop-shadow-[0_2px_1.5px_rgb(0_0_0/0.25)]" /></span>
 					<h3 class="mt-5 text-lg font-bold text-slate-900">{s.title}</h3>
 					<p class="mt-2 text-sm text-slate-500">{s.body}</p>
 				</div>
@@ -149,13 +174,13 @@
 		<div class="mx-auto max-w-7xl px-6">
 			<div class="max-w-2xl">
 				<p class="text-xs font-bold tracking-widest text-brand-600 uppercase">How referrals work</p>
-				<h2 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">From referral note to verified result — fully digital.</h2>
+				<h2 id="how-referrals-work" class="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">How does a GBridge referral work, from request to verified result?</h2>
 			</div>
 			<div class="mt-14 grid gap-6 lg:grid-cols-4">
 				{#each steps as s, i (s.title)}
 					<div class="group relative card card-hover p-6">
 						<span class="absolute top-5 right-5 text-5xl font-black text-slate-100">0{i + 1}</span>
-						<span class="date-3d relative size-12! w-12! text-2xl" aria-hidden="true">{s.emoji}</span>
+						<Glyph emoji={s.emoji} tone="brand" class="relative" />
 						<h3 class="relative mt-5 font-bold text-slate-900">{s.title}</h3>
 						<p class="relative mt-2 text-sm text-slate-500">{s.body}</p>
 					</div>
@@ -174,7 +199,7 @@
 	<section id="clinics" class="mx-auto grid max-w-7xl items-center gap-14 px-6 py-24 lg:grid-cols-2">
 		<div>
 			<p class="text-xs font-bold tracking-widest text-brand-600 uppercase">For partner clinics</p>
-			<h2 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">Your own diagnostics dashboard — with negotiated discounts built in.</h2>
+			<h2 id="partner-benefits" class="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">What does a partner clinic get? Its own dashboard, with negotiated discounts built in.</h2>
 			<ul class="mt-8 space-y-4">
 				{#each ['Send test requests in seconds with pre-saved doctors & nurses', 'See your discount per test, per category and on combined tests before you send', 'Track every sample from request to certified result in real time', 'Receive results on your dashboard and by email — download the PDF anytime', 'Patient records, invoices and statements for every referral'] as f (f)}
 					<li class="flex gap-3 text-slate-600"><CircleCheck size={20} class="mt-0.5 shrink-0 text-emerald-500" /> {f}</li>
@@ -200,7 +225,7 @@
 		<div class="mx-auto grid max-w-7xl gap-12 px-6 lg:grid-cols-3">
 			<div>
 				<p class="text-xs font-bold tracking-widest text-sky-300 uppercase">For patients</p>
-				<h2 class="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Your results, wherever you are.</h2>
+				<h2 id="patient-results" class="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">How do patients get their results, wherever they are?</h2>
 				<p class="mt-4 text-white/60">Get your invoice and payment link on WhatsApp, pay in-app, and receive certified results by WhatsApp, email and your personal health dashboard.</p>
 				<a href="/login" class="btn btn-primary mt-8">Patient sign-in</a>
 			</div>
@@ -222,7 +247,7 @@
 		<div class="flex flex-wrap items-end justify-between gap-4">
 			<div>
 				<p class="text-xs font-bold tracking-widest text-brand-600 uppercase">Popular tests</p>
-				<h2 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-900">Transparent, published prices</h2>
+				<h2 id="prices" class="mt-3 text-3xl font-extrabold tracking-tight text-slate-900">How much do popular tests cost? Transparent, published prices.</h2>
 				<p class="mt-2 text-sm text-slate-500">{catalog.data?.length ?? '45+'} tests across {categories.length || 11} categories. Partner clinics receive negotiated discounts.</p>
 			</div>
 			<a href="/tests" class="btn btn-outline">Full catalog <ArrowRight size={16} /></a>
@@ -241,13 +266,15 @@
 		</div>
 	</section>
 
+	<Faq faqs={HOME_FAQ} />
+
 	<!-- VERIFY -->
 	<section class="mx-auto max-w-7xl px-6 pb-24">
 		<div class="gradient-hero relative overflow-hidden rounded-[32px] p-10 text-white sm:p-14">
 			<div class="grid items-center gap-10 lg:grid-cols-2">
 				<div>
 					<BadgeCheck size={36} class="text-sky-300" />
-					<h2 class="mt-4 text-3xl font-extrabold">Verify a GBridge report</h2>
+					<h2 id="verify-report" class="mt-4 text-3xl font-extrabold">How do I verify a GBridge report?</h2>
 					<p class="mt-3 text-white/65">Employers, embassies and doctors can confirm any report is genuine and unaltered using the 10-character code or QR on the PDF.</p>
 				</div>
 				<form class="flex flex-col gap-3 sm:flex-row" onsubmit={(e) => (e.preventDefault(), code.trim() && goto(`/r/${code.trim().toUpperCase()}`))}>

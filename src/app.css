@@ -187,7 +187,7 @@ html:not(.dark) {
 		transform: perspective(600px) rotateY(-12deg) scale(1.04);
 	}
 	.choice-3d {
-		@apply flex cursor-pointer flex-col items-center gap-1 rounded-2xl border border-slate-200 bg-white p-3 text-center transition;
+		@apply relative flex cursor-pointer flex-col items-center gap-1 rounded-2xl border border-slate-200 bg-white p-3 text-center transition;
 		box-shadow: inset 0 -3px 0 rgb(15 23 42 / 0.06);
 	}
 	.choice-3d:hover {
@@ -205,6 +205,71 @@ html:not(.dark) {
 	}
 	.pulse-pill {
 		@apply rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-700 motion-safe:animate-pulse;
+	}
+	/* Vector icon tiles (Glyph.svelte): a lit top edge, a shaded base and a soft coloured shadow. */
+	.glyph-3d {
+		@apply relative grid shrink-0 place-items-center text-white select-none;
+		background: linear-gradient(150deg, var(--g1), var(--g2));
+		box-shadow:
+			inset 0 1px 0 rgb(255 255 255 / 0.5),
+			inset 0 -3px 0 rgb(0 0 0 / 0.16),
+			0 8px 16px -8px color-mix(in srgb, var(--g2) 85%, transparent);
+		transition: transform 0.3s ease;
+	}
+	.glyph-3d::before {
+		content: '';
+		position: absolute;
+		inset: 1px 3px 50% 3px;
+		border-radius: inherit;
+		background: linear-gradient(to bottom, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0));
+		pointer-events: none;
+	}
+	.glyph-3d > svg {
+		position: relative;
+		filter: drop-shadow(0 2px 1.5px rgb(0 0 0 / 0.22));
+	}
+	.glyph-nav {
+		width: 1.75rem;
+		height: 1.75rem;
+		border-radius: 0.6rem;
+	}
+	.glyph-sm {
+		width: 2rem;
+		height: 2rem;
+		border-radius: 0.7rem;
+	}
+	.glyph-md {
+		width: 3rem;
+		height: 3rem;
+		border-radius: 1rem;
+	}
+	.glyph-lg {
+		width: 4rem;
+		height: 4rem;
+		border-radius: 1.25rem;
+	}
+	.glyph-xl {
+		width: 4.5rem;
+		height: 4.5rem;
+		border-radius: 1.4rem;
+	}
+	.group:hover :is(.glyph-md, .glyph-lg, .glyph-xl) {
+		@apply animate-wiggle;
+	}
+	a:hover > .glyph-nav,
+	button:hover > .glyph-nav {
+		transform: scale(1.12) rotate(-6deg);
+	}
+	/* Sideways-scrolling strips (tables, tabs, chip rows): a thin, quiet scrollbar instead of the chunky default. */
+	.overflow-x-auto {
+		scrollbar-width: thin;
+		scrollbar-color: rgb(148 163 184 / 0.45) transparent;
+	}
+	/* The sidebar is navy in both themes: keep its scrollbar dark and thin. */
+	.nav-scroll {
+		color-scheme: dark;
+		scrollbar-width: thin;
+		scrollbar-color: rgb(255 255 255 / 0.22) transparent;
 	}
 	.nav-emoji {
 		@apply grid size-7 shrink-0 place-items-center rounded-lg bg-white/10 text-[15px] leading-none transition;
@@ -339,7 +404,9 @@ html:not(.dark) {
 	}
 	.card-hover:hover,
 	.card-hover:hover .date-3d,
-	.choice-3d:hover {
+	.choice-3d:hover,
+	a:hover > .glyph-nav,
+	button:hover > .glyph-nav {
 		transform: none;
 	}
 }
@@ -527,3 +594,41 @@ html.dark .text-orange-600:not(.theme-light, .theme-light *) { color: #fb923c; }
 html.dark .text-teal-600:not(.theme-light, .theme-light *) { color: #2dd4bf; }
 html.dark .text-cyan-600:not(.theme-light, .theme-light *) { color: #22d3ee; }
 html.dark .text-brand-500:not(.theme-light, .theme-light *) { color: #3caee6; }
+
+/* ── Toasts and ⓘ tooltips ─────────────────────────────── */
+@layer components {
+	.toast-progress {
+		width: 100%;
+		transform-origin: left;
+		animation-name: toast-countdown;
+		animation-timing-function: linear;
+		animation-fill-mode: forwards;
+	}
+	.tip-btn {
+		@apply inline-grid size-5 shrink-0 cursor-help place-items-center rounded-full text-slate-400 transition hover:bg-emerald-50 hover:text-emerald-600 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500;
+	}
+	.tip-pop {
+		position: fixed;
+		z-index: 80;
+		max-width: 260px;
+		transform: translate(-50%, -100%);
+		pointer-events: none;
+		@apply rounded-xl bg-navy-900 px-3 py-2 text-left text-xs leading-snug font-medium text-white shadow-2xl ring-1 ring-white/10;
+	}
+	.tip-pop.tip-below {
+		transform: translate(-50%, 0);
+	}
+}
+@keyframes toast-countdown {
+	from {
+		transform: scaleX(1);
+	}
+	to {
+		transform: scaleX(0);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.toast-progress {
+		animation: none;
+	}
+}

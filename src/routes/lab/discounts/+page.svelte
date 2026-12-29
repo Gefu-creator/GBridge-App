@@ -20,7 +20,7 @@
 
 <svelte:head><title>Discount rules · GBridge Lab</title></svelte:head>
 
-<PageHeader eyebrow="Partnerships" title="Partner discount rules" subtitle="Every negotiated discount across all partner clinics. Open a clinic to add or change its rules." />
+<PageHeader eyebrow="Partnerships" title="Partner discount rules" info="A rule covers one test, one category or every test, and the most specific match wins. A combined-tests rule takes a further discount off the whole request once its minimums are met. A public offer is used instead only when it saves more." subtitle="Every negotiated discount across all partner clinics. Open a clinic to add or change its rules." />
 
 <div class="card">
 	<div class="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center">

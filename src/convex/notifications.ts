@@ -7,6 +7,7 @@ export const mine = query({
 	handler: async (ctx, { token, limit }) => {
 		const viewer = await getViewer(ctx, token);
 		if (!viewer) return { items: [], unread: 0 };
+		limit = Math.min(Math.max(1, Math.floor(limit ?? 30)), 100);
 		const unread = await ctx.db
 			.query('notifications')
 			.withIndex('by_user_read', (q) => q.eq('userId', viewer._id).eq('read', false))

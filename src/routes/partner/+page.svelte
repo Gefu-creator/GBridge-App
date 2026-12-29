@@ -6,6 +6,23 @@
 	import { toast } from '#lib/stores/toast.svelte.ts';
 	import PublicShell from '#lib/components/landing/PublicShell.svelte';
 	import ClinicForm from '#lib/components/domain/ClinicForm.svelte';
+	import SEO from '#lib/components/SEO.svelte';
+	import Faq from '#lib/components/landing/Faq.svelte';
+	import { PARTNER_FAQ } from '#lib/seo/faq.ts';
+	import { BUILD_DATE } from '#lib/seo/site.ts';
+	import { faqPage, graph, organization, webPage, website } from '#lib/seo/schema.ts';
+	import { page } from '$app/state';
+
+	const origin = $derived(page.url.origin);
+	const description = 'Clinics and hospitals can apply to refer patients to GBridge: a partner dashboard, negotiated discounts and certified results delivered back by dashboard, WhatsApp and email.';
+	const jsonLd = $derived(
+		graph(
+			organization(origin),
+			website(origin),
+			webPage(origin, { path: '/partner', name: 'Become a GBridge partner clinic', description, modified: BUILD_DATE, trail: [{ name: 'Home', path: '/' }, { name: 'Partner clinics', path: '/partner' }] }),
+			faqPage(origin, '/partner', PARTNER_FAQ)
+		)
+	);
 
 	const client = useConvexClient();
 	let form = $state(blankClinic());
@@ -26,14 +43,14 @@
 	}
 </script>
 
-<svelte:head><title>Become a partner clinic · GBridge Diagnostics</title></svelte:head>
+<SEO title="Become a partner clinic" {description} path="/partner" {jsonLd} />
 
 <PublicShell>
 	<section class="gradient-hero px-6 pt-32 pb-24 text-white">
 		<div class="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[1.2fr_1fr] lg:items-end">
 			<div>
 				<p class="text-sm font-semibold tracking-widest text-sky-300 uppercase">Partnership programme</p>
-				<h1 class="mt-2 text-4xl font-extrabold md:text-5xl">Refer patients. Get certified results back — fast.</h1>
+				<h1 class="mt-2 text-4xl font-extrabold md:text-5xl">How can a clinic partner with GBridge? Refer patients, get certified results back fast.</h1>
 				<p class="mt-3 max-w-xl text-white/70">Registered clinics and hospitals get a dedicated dashboard, negotiated discounts and automatic result delivery to the clinic and the patient.</p>
 			</div>
 			<div class="grid grid-cols-3 gap-3 text-center text-sm">
@@ -62,4 +79,6 @@
 			</div>
 		{/if}
 	</section>
+
+	<Faq faqs={PARTNER_FAQ} id="partner-faq" heading="Questions about partnering with GBridge" />
 </PublicShell>

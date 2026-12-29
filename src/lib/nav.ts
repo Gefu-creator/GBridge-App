@@ -25,6 +25,7 @@ import {
 	Receipt,
 	ListChecks,
 	Clock3,
+	Workflow,
 	Building2,
 	Microscope,
 	Tags
@@ -76,6 +77,7 @@ export const ADMIN_NAV: NavItem[] = [
 	{ label: 'Console Overview', href: '/admin', icon: ShieldCheck },
 	{ label: 'Users & Roles', href: '/admin/users', icon: UserCog },
 	{ label: 'Test Pricing', href: '/admin/pricing', icon: BadgePercent },
+	{ label: 'Automations', href: '/admin/automations', icon: Workflow },
 	{ label: 'Audit Trail', href: '/admin/audit', icon: ScrollText },
 	{ label: 'System Settings', href: '/admin/settings', icon: Settings },
 	{ label: 'General Hospital', href: '/hospital', icon: Hospital },

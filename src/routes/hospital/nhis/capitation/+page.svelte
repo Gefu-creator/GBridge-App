@@ -52,7 +52,7 @@
 
 <div class="card mb-6">
 	{#if q.isLoading}<Loading rows={4} />{:else if !rows.length}<EmptyState title="No capitated enrolees this month" icon={HandCoins} />{:else}
-		<table class="table">
+		<div class="overflow-x-auto"><table class="table">
 			<thead><tr><th>Insurer</th><th class="text-right">Capitated enrolees</th><th class="text-right">Expected</th><th class="text-right">Received</th><th class="text-right">Variance</th><th></th></tr></thead>
 			<tbody>
 				{#each rows as r (r.hmoId)}
@@ -66,17 +66,17 @@
 					</tr>
 				{/each}
 			</tbody>
-		</table>
+		</table></div>
 	{/if}
 </div>
 
 <div class="card">
 	<p class="section-title p-4">Recent capitation receipts</p>
 	{#if !q.data?.history.length}<p class="px-4 pb-4 text-sm text-slate-500">None recorded yet.</p>{:else}
-		<table class="table">
+		<div class="overflow-x-auto"><table class="table">
 			<thead><tr><th>Received</th><th>Insurer</th><th>Month</th><th class="text-right">Amount</th><th>Reference</th><th>By</th></tr></thead>
 			<tbody>{#each q.data.history as p (p._id)}<tr><td class="text-sm text-slate-500">{dateTime(p.receivedAt)}</td><td>{p.hmoName}</td><td>{p.month}</td><td class="text-right font-semibold">{naira(p.received, 0)}</td><td class="mono text-xs">{p.reference ?? '—'}</td><td class="text-sm">{p.recordedByName}</td></tr>{/each}</tbody>
-		</table>
+		</table></div>
 	{/if}
 </div>
 

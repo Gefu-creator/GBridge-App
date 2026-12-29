@@ -191,7 +191,7 @@
 		</ol>
 	</div>
 
-	<div class="grid gap-6 xl:grid-cols-[1fr_360px]">
+	<div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
 		<div class="space-y-6">
 			<!-- Patient & referral -->
 			<div class="grid gap-6 md:grid-cols-2">

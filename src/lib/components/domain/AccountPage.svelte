@@ -53,7 +53,7 @@
 <svelte:head><title>My account · GBridge</title></svelte:head>
 
 <PageHeader title="My account" subtitle="Your personal details, professional licence and security." />
-<div class="grid gap-6 lg:grid-cols-[1fr_380px]">
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
 	<form class="card card-pad space-y-5" onsubmit={saveProfile}>
 		<div class="flex items-center gap-4">
 			<Avatar name={v.name} size="xl" />

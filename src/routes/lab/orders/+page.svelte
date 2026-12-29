@@ -23,7 +23,7 @@
 
 <svelte:head><title>Test requests · GBridge Lab</title></svelte:head>
 
-<PageHeader eyebrow="Laboratory" title="Test requests" subtitle="Every referral, manual referral and walk-in request — from confirmation to certified report.">
+<PageHeader eyebrow="Laboratory" title="Test requests" info="Each request moves through: awaiting confirmation → invoiced → paid → sample collected → in the lab → awaiting certification → certified and delivered." subtitle="Every referral, manual referral and walk-in request — from confirmation to certified report.">
 	{#snippet actions()}<a href="/lab/orders/new" class="btn btn-primary"><Plus size={16} /> New request</a>{/snippet}
 </PageHeader>
 

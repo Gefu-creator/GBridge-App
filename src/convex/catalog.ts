@@ -16,6 +16,36 @@ export const list = query({
 	}
 });
 
+/**
+ * The public price list: only what a visitor, a search engine or an AI assistant
+ * needs. Smaller than `list`, so it is cheap to render on the server for every crawl.
+ */
+export const publicList = query({
+	args: {},
+	handler: async (ctx) => {
+		const all = await ctx.db.query('tests').collect();
+		return all
+			.filter((t) => t.active)
+			.map((t) => ({
+				_id: t._id,
+				code: t.code,
+				name: t.name,
+				category: t.category,
+				sampleType: t.sampleType,
+				price: t.price,
+				discountType: t.discountType,
+				discountValue: t.discountValue,
+				discountUntil: t.discountUntil,
+				discountLabel: t.discountLabel,
+				turnaroundHours: t.turnaroundHours,
+				description: t.description,
+				preparation: t.preparation,
+				updatedAt: t.priceUpdatedAt ?? t._creationTime
+			}))
+			.sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
+	}
+});
+
 export const get = query({
 	args: { id: v.id('tests') },
 	handler: (ctx, { id }) => ctx.db.get(id)
@@ -52,11 +82,11 @@ export const upsert = mutation({
 			const current = await ctx.db.get('tests', id);
 			if (current?.discountType === 'amount' && (current.discountValue ?? 0) > data.price)
 				throw new ConvexError(`This test has a ${naira(current.discountValue!)} discount. Lower or remove it in Admin → Test Pricing first.`);
-			await ctx.db.patch(id, data);
+			await ctx.db.patch(id, { ...data, priceUpdatedAt: Date.now() });
 			await audit(ctx, viewer, 'update_test', 'tests', id, data.name);
 			return id;
 		}
-		const newId = await ctx.db.insert('tests', data);
+		const newId = await ctx.db.insert('tests', { ...data, priceUpdatedAt: Date.now() });
 		await audit(ctx, viewer, 'create_test', 'tests', newId, data.name);
 		return newId;
 	}
@@ -98,7 +128,8 @@ export const setPricing = mutation({
 			discountType: discount?.type,
 			discountValue: discount?.value,
 			discountUntil: discount?.until || undefined,
-			discountLabel: discount?.label?.trim() || undefined
+			discountLabel: discount?.label?.trim() || undefined,
+			priceUpdatedAt: Date.now()
 		};
 		await ctx.db.patch('tests', id, next);
 		const after = testPrice(next);

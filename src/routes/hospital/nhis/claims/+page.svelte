@@ -110,7 +110,7 @@ ${c.lines.map((l) => `<tr><td>${esc(l.description)}</td><td>${esc(l.category)}</
 
 <svelte:head><title>Claims · GBridge General Hospital</title></svelte:head>
 
-<PageHeader eyebrow="NHIS & Insurance" title="Claims" subtitle="Turn insured bills into claims, submit them in monthly batches and track vetting, queries and payment.">
+<PageHeader eyebrow="NHIS & Insurance" title="Claims" info="Insured bill lines become claims. Select claims and submit them as one monthly batch; then record the HMO’s vetting result, any query, and the payment." subtitle="Turn insured bills into claims, submit them in monthly batches and track vetting, queries and payment.">
 	{#snippet actions()}{#if canAct && selected.length}<button class="btn btn-primary" disabled={busy} onclick={submitSelected}><Send size={16} /> Submit {selected.length} claim(s)</button>{/if}{/snippet}
 </PageHeader>
 
@@ -119,7 +119,7 @@ ${c.lines.map((l) => `<tr><td>${esc(l.description)}</td><td>${esc(l.category)}</
 {#if tab === 'unclaimed'}
 	<div class="card">
 		{#if !unclaimed.data}<Loading rows={4} />{:else if !unclaimed.data.length}<EmptyState title="Everything is claimed" body="Insured bills appear here once a visit is finished or a patient is discharged." icon={FileStack} />{:else}
-			<table class="table">
+			<div class="overflow-x-auto"><table class="table">
 				<thead><tr><th>Bill</th><th>Patient</th><th>Insurer</th><th class="text-right">Insurer share</th><th>For</th><th></th></tr></thead>
 				<tbody>
 					{#each unclaimed.data as b (b._id)}
@@ -133,7 +133,7 @@ ${c.lines.map((l) => `<tr><td>${esc(l.description)}</td><td>${esc(l.category)}</
 						</tr>
 					{/each}
 				</tbody>
-			</table>
+			</table></div>
 		{/if}
 	</div>
 {:else}
@@ -182,7 +182,7 @@ ${c.lines.map((l) => `<tr><td>${esc(l.description)}</td><td>${esc(l.category)}</
 			<button class="btn btn-ghost btn-sm ml-auto" onclick={print}><Printer size={14} /> Print claim form</button>
 		</div>
 		{#if c.diagnosis}<p class="mb-3 text-sm"><b>Diagnosis:</b> {c.diagnosis}</p>{/if}
-		<table class="table">
+		<div class="overflow-x-auto"><table class="table">
 			<thead><tr><th>Service</th><th>Category</th><th class="text-right">Qty</th><th class="text-right">Amount</th></tr></thead>
 			<tbody>
 				{#each c.lines as l, i (i)}<tr><td>{l.description}</td><td class="text-sm capitalize">{l.category}</td><td class="text-right">{l.quantity}</td><td class="text-right">{naira(l.amount, 0)}</td></tr>{/each}
@@ -190,7 +190,7 @@ ${c.lines.map((l) => `<tr><td>${esc(l.description)}</td><td>${esc(l.category)}</
 				{#if c.approvedAmount != null}<tr><td colspan="3" class="text-right">Approved</td><td class="text-right">{naira(c.approvedAmount, 0)}</td></tr>{/if}
 				<tr><td colspan="3" class="text-right">Paid</td><td class="text-right text-emerald-700">{naira(c.paidAmount, 0)}</td></tr>
 			</tbody>
-		</table>
+		</table></div>
 		<div class="mt-5 grid gap-5 md:grid-cols-2">
 			<div>
 				<p class="section-title mb-2">History</p>

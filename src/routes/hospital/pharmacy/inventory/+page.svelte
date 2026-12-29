@@ -183,16 +183,16 @@
 {:else if tab === 'department'}
 	<div class="card">
 		{#if !dept.data?.length}<EmptyState title="No stock issued to departments yet" body="Transfers from the pharmacy and fulfilled stock requests show here." icon={ArrowRightLeft} />{:else}
-			<table class="table">
+			<div class="overflow-x-auto"><table class="table">
 				<thead><tr><th>Department</th><th>Item</th><th>Issued</th><th>Last issued</th></tr></thead>
 				<tbody>{#each dept.data as r (r.department + r.drugId)}<tr><td class="font-semibold">{r.department}</td><td>{r.drugName}</td><td>{r.quantity} {r.unit}</td><td class="text-sm text-slate-500">{dateTime(r.last)}</td></tr>{/each}</tbody>
-			</table>
+			</table></div>
 		{/if}
 	</div>
 {:else}
 	<div class="card">
 		{#if !reqs.data?.length}<EmptyState title="No stock requests" icon={ClipboardList} />{:else}
-			<table class="table">
+			<div class="overflow-x-auto"><table class="table">
 				<thead><tr><th>Request</th><th>Department</th><th>Items</th><th>By</th><th>Status</th><th></th></tr></thead>
 				<tbody>
 					{#each reqs.data as r (r._id)}
@@ -206,7 +206,7 @@
 						</tr>
 					{/each}
 				</tbody>
-			</table>
+			</table></div>
 		{/if}
 	</div>
 {/if}
@@ -261,10 +261,10 @@
 
 <Modal open={!!histFor} onclose={() => (histFor = null)} title="Stock history · {histFor?.name ?? ''}" size="lg">
 	{#if !moves.data}<Loading rows={4} />{:else if !moves.data.length}<p class="text-sm text-slate-500">No movements yet.</p>{:else}
-		<table class="table">
+		<div class="overflow-x-auto"><table class="table">
 			<thead><tr><th>When</th><th>Type</th><th>Change</th><th>Balance</th><th>Note</th><th>By</th></tr></thead>
 			<tbody>{#each moves.data as m (m._id)}<tr><td class="text-xs text-slate-500">{dateTime(m._creationTime)}</td><td class="capitalize">{m.type}</td><td class={['font-semibold', m.quantity < 0 ? 'text-rose-600' : 'text-emerald-600']}>{m.quantity > 0 ? '+' : ''}{m.quantity}</td><td>{m.balance}</td><td class="text-sm">{m.note ?? ''}</td><td class="text-sm">{m.byName}</td></tr>{/each}</tbody>
-		</table>
+		</table></div>
 	{/if}
 </Modal>
 

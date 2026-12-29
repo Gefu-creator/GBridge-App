@@ -55,6 +55,7 @@ export const NAV_EMOJI: Record<string, string> = {
 	'Users & Roles': '👥',
 	'Test Pricing': '💰',
 	'Audit Trail': '📜',
+	Automations: '⚙️',
 	'System Settings': '⚙️',
 	'Back to Lab': '🔬',
 	'Doctors & Nurses': '👩‍⚕️',
@@ -72,18 +73,4 @@ export const NAV_EMOJI: Record<string, string> = {
 	'Service Mgt (Tariff)': '🏷️',
 	'Org Mgt (Staff)': '🏢',
 	'Laboratory Workspace': '🔬'
-};
-
-/** Background tint behind an emoji tile, per tone. */
-export const TILE: Record<string, string> = {
-	brand: '#d4effc',
-	emerald: '#d1fae5',
-	green: '#dcfce7',
-	amber: '#fef3c7',
-	orange: '#ffedd5',
-	rose: '#ffe4e6',
-	sky: '#e0f2fe',
-	teal: '#ccfbf1',
-	cyan: '#cffafe',
-	slate: '#e2e8f0'
 };

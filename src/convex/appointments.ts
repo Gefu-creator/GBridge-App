@@ -22,7 +22,7 @@ const MAX_OPEN_PER_PATIENT = 5;
 const typeV = v.union(v.literal('sample_collection'), v.literal('imaging'), v.literal('consultation'), v.literal('result_review'));
 
 /** Nigerian time (UTC+1, no daylight saving), for messages written on the server. */
-function whenText(at: number) {
+export function whenText(at: number) {
 	const d = new Date(at + 60 * MINUTE);
 	const day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()];
 	const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()];

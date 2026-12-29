@@ -188,7 +188,8 @@ export default defineSchema({
 		userAgent: v.optional(v.string())
 	})
 		.index('by_token', ['token'])
-		.index('by_user', ['userId']),
+		.index('by_user', ['userId'])
+		.index('by_expires', ['expiresAt']),
 
 	// Failed sign-ins per email address, for account lockout.
 	signInThrottle: defineTable({
@@ -209,7 +210,8 @@ export default defineSchema({
 		usedAt: v.optional(v.number())
 	})
 		.index('by_token_hash', ['tokenHash'])
-		.index('by_user', ['userId']),
+		.index('by_user', ['userId'])
+		.index('by_expires', ['expiresAt']),
 
 	// Second step of sign-in for accounts with 2FA: issued after a correct password.
 	loginChallenges: defineTable({
@@ -220,7 +222,8 @@ export default defineSchema({
 		userAgent: v.optional(v.string())
 	})
 		.index('by_token_hash', ['tokenHash'])
-		.index('by_user', ['userId']),
+		.index('by_user', ['userId'])
+		.index('by_expires', ['expiresAt']),
 
 	counters: defineTable({ name: v.string(), value: v.number() }).index('by_name', ['name']),
 
@@ -322,6 +325,8 @@ export default defineSchema({
 		/** Last day (YYYY-MM-DD) the discount applies; open-ended when absent. */
 		discountUntil: v.optional(v.string()),
 		discountLabel: v.optional(v.string()),
+		/** When the price or discount last changed: drives the sitemap's lastmod and "prices updated" notes. */
+		priceUpdatedAt: v.optional(v.number()),
 		turnaroundHours: v.number(),
 		description: v.optional(v.string()),
 		preparation: v.optional(v.string()),
@@ -344,6 +349,8 @@ export default defineSchema({
 		/** Who proposed the current time; approval belongs to the other side. */
 		proposedBy: v.union(v.literal('patient'), v.literal('lab')),
 		cancelReason: v.optional(v.string()),
+		/** Set by the reminder workflow so each appointment is reminded once. */
+		remindedAt: v.optional(v.number()),
 		history: v.array(v.object({ at: v.number(), by: v.string(), action: v.string(), note: v.optional(v.string()) })),
 		createdBy: v.id('users')
 	})
@@ -424,6 +431,7 @@ export default defineSchema({
 		.index('by_orderNo', ['orderNo'])
 		.index('by_patient', ['patientId'])
 		.index('by_clinic', ['clinicId'])
+		.index('by_clinic_status', ['clinicId', 'status'])
 		.index('by_status', ['status'])
 		.index('by_source', ['source']),
 
@@ -517,6 +525,58 @@ export default defineSchema({
 		link: v.optional(v.string()),
 		read: v.boolean()
 	}).index('by_user_read', ['userId', 'read']),
+
+	/**
+	 * Pre-computed lifetime figures (revenue, top tests, per-clinic totals…). Recomputed at most every few
+	 * minutes when someone opens a dashboard, so dashboards never re-read every order on every change.
+	 */
+	snapshots: defineTable({
+		key: v.string(),
+		data: v.any(),
+		computedAt: v.number()
+	}).index('by_key', ['key']),
+
+	/** Fixed-window counters for public endpoints (see lib/rateLimit.ts). */
+	rateLimits: defineTable({
+		key: v.string(),
+		windowStart: v.number(),
+		count: v.number()
+	}).index('by_key', ['key']),
+
+	/** Ledger of automated workflow runs (cron or "Run now"), one row per run with per-step results. */
+	workflowRuns: defineTable({
+		workflow: v.string(),
+		trigger: v.union(v.literal('schedule'), v.literal('manual')),
+		triggeredBy: v.optional(v.id('users')),
+		triggeredByName: v.string(),
+		status: v.union(v.literal('queued'), v.literal('running'), v.literal('succeeded'), v.literal('partial'), v.literal('failed')),
+		startedAt: v.number(),
+		finishedAt: v.optional(v.number()),
+		steps: v.array(
+			v.object({
+				name: v.string(),
+				status: v.union(v.literal('pending'), v.literal('running'), v.literal('succeeded'), v.literal('failed')),
+				startedAt: v.optional(v.number()),
+				finishedAt: v.optional(v.number()),
+				affected: v.optional(v.number()),
+				detail: v.optional(v.string()),
+				error: v.optional(v.string())
+			})
+		)
+	})
+		.index('by_started', ['startedAt'])
+		.index('by_workflow', ['workflow', 'startedAt']),
+
+	/** Browser push subscriptions for device alerts. Pushes carry no medical details. */
+	pushSubscriptions: defineTable({
+		userId: v.id('users'),
+		endpoint: v.string(),
+		userAgent: v.optional(v.string()),
+		failures: v.number(),
+		lastSentAt: v.optional(v.number())
+	})
+		.index('by_user', ['userId'])
+		.index('by_endpoint', ['endpoint']),
 
 	messages: defineTable({
 		channel: v.union(v.literal('email'), v.literal('whatsapp')),
