@@ -106,7 +106,7 @@
 			{#each d.bills as b (b._id)}
 				<a href="/hospital/billing?bill={b._id}" class="flex items-center gap-4 border-b border-slate-100 p-4 last:border-0 hover:bg-slate-50">
 					<Receipt size={18} class="text-amber-500" />
-					<div class="flex-1"><p class="text-sm font-semibold">{b.billNo} · {naira(b.subtotal, 0)}</p><p class="text-xs text-slate-500">{PAYERS[b.payer]} · patient pays {naira(b.patientTotal, 0)} · paid {naira(b.amountPaid, 0)}{b.coveredTotal ? ` · insurer ${naira(b.coveredTotal, 0)}` : ''}</p></div>
+					<div class="flex-1"><p class="text-sm font-semibold">{b.billNo} · {naira(b.subtotal, 0)}</p><p class="text-xs text-slate-500">{PAYERS[b.payer]} · patient pays {naira(b.patientTotal, 0)} · paid {naira(b.amountPaid, 0)}{b.status !== 'void' && b.amountPaid > b.patientTotal ? ` · refund due ${naira(b.amountPaid - b.patientTotal, 0)}` : ''}{b.coveredTotal ? ` · insurer ${naira(b.coveredTotal, 0)}` : ''}</p></div>
 					<Badge tone={tone(BILL_STATUS, b.status)}>{label(BILL_STATUS, b.status)}</Badge>
 				</a>
 			{:else}<p class="p-6 text-sm text-slate-500">No bills.</p>{/each}

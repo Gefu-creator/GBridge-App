@@ -2,7 +2,7 @@ import { ConvexError, v } from 'convex/values';
 import { mutation, query } from '../_generated/server';
 import { H_ADMIN, H_BILLING } from '../lib/hospital';
 import { audit, requireHospital } from '../lib/server';
-import { addToBill, loadCover, patientBrief, totals } from '../lib/hospitalServer';
+import { addToBill, loadCover, patientBrief, refundDue, round, totals } from '../lib/hospitalServer';
 import { billCategoryV, payerV } from '../schema';
 
 export const bills = query({
@@ -85,8 +85,10 @@ export const removeLine = mutation({
 		const line = b.lines[index];
 		if (!line) throw new ConvexError('Charge not found.');
 		const lines = b.lines.filter((_, i) => i !== index);
-		await ctx.db.patch(id, { lines, ...totals(lines, b.amountPaid) });
-		await audit(ctx, viewer, 'remove_bill_line', 'hospitalBills', id, `${line.description}: ${reason}`);
+		const next = totals(lines, b.amountPaid);
+		await ctx.db.patch(id, { lines, ...next });
+		const owed = refundDue({ ...b, ...next });
+		await audit(ctx, viewer, 'remove_bill_line', 'hospitalBills', id, `${line.description}: ${reason}${owed ? ` (refund due ₦${owed})` : ''}`);
 	}
 });
 
@@ -96,10 +98,10 @@ export const pay = mutation({
 		const viewer = await requireHospital(ctx, token, H_BILLING);
 		const b = await ctx.db.get(id);
 		if (!b || b.status === 'void') throw new ConvexError('Bill not found.');
-		const balance = Math.round((b.patientTotal - b.amountPaid) * 100) / 100;
+		const balance = Math.max(0, round(b.patientTotal - b.amountPaid));
 		if (!(amount > 0)) throw new ConvexError('Enter the amount received.');
 		if (amount > balance + 0.009) throw new ConvexError(`The patient only owes ₦${balance.toLocaleString()} on this bill.`);
-		const amountPaid = b.amountPaid + amount;
+		const amountPaid = round(b.amountPaid + amount);
 		const ref = reference?.trim() || `HRC-${Date.now().toString(36).toUpperCase()}`;
 		await ctx.db.patch(id, {
 			amountPaid,
@@ -107,6 +109,32 @@ export const pay = mutation({
 			status: totals(b.lines, amountPaid).status
 		});
 		await audit(ctx, viewer, 'hospital_payment', 'hospitalBills', id, `${b.billNo} ₦${amount} ${method}`);
+		return ref;
+	}
+});
+
+/**
+ * Record money handed back to the patient, e.g. after a charge is removed from a
+ * paid bill. It is kept with the payments as a negative amount; no money moves
+ * through this system.
+ */
+export const refund = mutation({
+	args: { token: v.string(), id: v.id('hospitalBills'), amount: v.number(), method: v.string(), reason: v.string(), reference: v.optional(v.string()) },
+	handler: async (ctx, { token, id, amount, method, reason, reference }) => {
+		const viewer = await requireHospital(ctx, token, H_ADMIN);
+		const b = await ctx.db.get(id);
+		if (!b || b.status === 'void') throw new ConvexError('Bill not found.');
+		if (!(amount > 0)) throw new ConvexError('Enter the amount returned.');
+		if (amount > b.amountPaid + 0.009) throw new ConvexError(`Only ₦${b.amountPaid.toLocaleString()} has been paid on this bill.`);
+		if (!reason.trim()) throw new ConvexError('Give a reason for the refund.');
+		const amountPaid = Math.max(0, round(b.amountPaid - amount));
+		const ref = reference?.trim() || `HRF-${Date.now().toString(36).toUpperCase()}`;
+		await ctx.db.patch(id, {
+			amountPaid,
+			payments: [...b.payments, { at: Date.now(), amount: -amount, method, reference: ref, byName: viewer.name }],
+			status: totals(b.lines, amountPaid).status
+		});
+		await audit(ctx, viewer, 'hospital_refund', 'hospitalBills', id, `${b.billNo} ₦${amount} ${method}: ${reason.trim()}`);
 		return ref;
 	}
 });

@@ -247,3 +247,52 @@ describe('claimed bills are frozen', () => {
 		expect((await getDoc(t, billId)).lines).toHaveLength(1);
 	});
 });
+
+describe('refunds', () => {
+	async function paidBill() {
+		const t = newBackend();
+		const w = await makeWorld(t);
+		const id = (await t.mutation(api.hospital.billing.addCharges, {
+			token: w.records.token,
+			patientId: w.selfPay,
+			services: [
+				{ serviceId: w.consult, quantity: 1 },
+				{ serviceId: w.dressing, quantity: 1 }
+			]
+		}))!;
+		await t.mutation(api.hospital.billing.pay, { token: w.records.token, id, amount: 7500, method: 'Cash' });
+		const refund = (amount: number, reason = 'Dressing not done', token = w.admin.token) =>
+			t.mutation(api.hospital.billing.refund, { token, id, amount, method: 'Cash', reason });
+		return { t, w, id, refund };
+	}
+
+	test('removing a charge from a paid bill leaves a refund that gets recorded', async () => {
+		const { t, w, id, refund } = await paidBill();
+		await t.mutation(api.hospital.billing.removeLine, { token: w.admin.token, id, index: 1, reason: 'Not done' });
+		expect(await getDoc(t, id)).toMatchObject({ patientTotal: 5000, amountPaid: 7500, status: 'paid' });
+
+		await refund(2500);
+		const bill = await getDoc(t, id);
+		expect(bill).toMatchObject({ patientTotal: 5000, amountPaid: 5000, status: 'paid' });
+		expect(bill.payments.map((p) => p.amount)).toEqual([7500, -2500]);
+	});
+
+	test('only an admin can refund, with a reason, and never more than was paid', async () => {
+		const { w, refund } = await paidBill();
+		await expect(refund(100, 'x', w.records.token)).rejects.toThrow(/role does not allow/);
+		await expect(refund(100, ' ')).rejects.toThrow(/Give a reason/);
+		await expect(refund(0)).rejects.toThrow(/amount returned/);
+		await expect(refund(-50)).rejects.toThrow(/amount returned/);
+		await expect(refund(7500.5)).rejects.toThrow(/Only .*7,500 has been paid/);
+	});
+
+	test('refunding everything reopens the balance, so the bill can be voided', async () => {
+		const { t, w, id, refund } = await paidBill();
+		await refund(1000);
+		expect(await getDoc(t, id)).toMatchObject({ amountPaid: 6500, status: 'part_paid' });
+		await refund(6500);
+		expect(await getDoc(t, id)).toMatchObject({ amountPaid: 0, status: 'open' });
+		await t.mutation(api.hospital.billing.voidBill, { token: w.admin.token, id, reason: 'Raised in error' });
+		expect((await getDoc(t, id)).status).toBe('void');
+	});
+});

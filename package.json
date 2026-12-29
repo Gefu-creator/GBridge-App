@@ -8,6 +8,7 @@
 		"dev:convex": "convex dev",
 		"build": "vite build",
 		"preview": "vite preview",
+		"live": "vite build && vite preview --port 5180 --strictPort",
 		"check": "svelte-kit sync && svelte-check",
 		"deploy:convex": "convex deploy",
 		"test": "vitest run",

@@ -33,8 +33,9 @@
 	let term = $state('');
 	const rows = $derived(q.data ?? []);
 	const owing = (b: (typeof rows)[number]) => Math.max(0, b.patientTotal - b.amountPaid);
+	const toRefund = (b: (typeof rows)[number]) => (b.status === 'void' ? 0 : Math.max(0, Math.round((b.amountPaid - b.patientTotal) * 100) / 100));
 	const filtered = $derived(
-		rows.filter((b) => (tab === 'all' || (tab === 'outstanding' ? ['open', 'part_paid'].includes(b.status) && owing(b) > 0 : b.status === tab)) && (!term || `${b.patientName} ${b.patientNo} ${b.billNo}`.toLowerCase().includes(term.toLowerCase())))
+		rows.filter((b) => (tab === 'all' || (tab === 'outstanding' ? ['open', 'part_paid'].includes(b.status) && owing(b) > 0 : tab === 'refund' ? toRefund(b) > 0 : b.status === tab)) && (!term || `${b.patientName} ${b.patientNo} ${b.billNo}`.toLowerCase().includes(term.toLowerCase())))
 	);
 	const live = $derived(rows.filter((b) => b.status !== 'void'));
 	const totalOwed = $derived(live.reduce((s, b) => s + owing(b), 0));
@@ -107,7 +108,7 @@
 
 <div class="card">
 	<div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4">
-		<Tabs bind:value={tab} tabs={[{ id: 'outstanding', label: 'Outstanding' }, { id: 'paid', label: 'Settled' }, { id: 'void', label: 'Void' }, { id: 'all', label: 'All', count: rows.length }]} />
+		<Tabs bind:value={tab} tabs={[{ id: 'outstanding', label: 'Outstanding' }, { id: 'paid', label: 'Settled' }, { id: 'refund', label: 'Refund due', count: rows.filter((b) => toRefund(b) > 0).length }, { id: 'void', label: 'Void' }, { id: 'all', label: 'All', count: rows.length }]} />
 		<div class="flex flex-wrap gap-2">
 			<select class="input select w-44" bind:value={payer}><option value="">All payers</option>{#each Object.entries(PAYERS) as [k, l] (k)}<option value={k}>{l}</option>{/each}</select>
 			<SearchInput bind:value={term} placeholder="Patient or bill no." class="w-full sm:w-64" />
@@ -126,7 +127,7 @@
 							<td class="text-sm">{PAYERS[b.payer]}</td>
 							<td class="text-right font-semibold">{naira(b.subtotal, 0)}</td>
 							<td class="text-right text-violet-700">{b.coveredTotal ? naira(b.coveredTotal, 0) : '—'}</td>
-							<td class={['text-right font-semibold', owing(b) > 0 ? 'text-rose-600' : 'text-emerald-600']}>{naira(owing(b), 0)}</td>
+							<td class={['text-right font-semibold', toRefund(b) > 0 ? 'text-amber-600' : owing(b) > 0 ? 'text-rose-600' : 'text-emerald-600']}>{toRefund(b) > 0 ? `Refund ${naira(toRefund(b), 0)}` : naira(owing(b), 0)}</td>
 							<td><Badge tone={tone(BILL_STATUS, b.status)}>{label(BILL_STATUS, b.status)}</Badge></td>
 						</tr>
 					{/each}

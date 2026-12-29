@@ -14,7 +14,7 @@ export type BillContext = {
 	enrolmentId?: Id<'enrolments'>;
 };
 
-const round = (n: number) => Math.round(n * 100) / 100;
+export const round = (n: number) => Math.round(n * 100) / 100;
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** Load an enrolment with its plan and insurer; optionally insist it is usable today. */
@@ -57,6 +57,11 @@ export function totals(lines: Doc<'hospitalBills'>['lines'], amountPaid: number)
 	const status: Doc<'hospitalBills'>['status'] =
 		amountPaid >= patientTotal - 0.009 ? 'paid' : amountPaid > 0 ? 'part_paid' : 'open';
 	return { subtotal, coveredTotal, patientTotal, status };
+}
+
+/** What the hospital owes back: money taken beyond what the patient is now charged. */
+export function refundDue(bill: Pick<Doc<'hospitalBills'>, 'amountPaid' | 'patientTotal' | 'status'>) {
+	return bill.status === 'void' ? 0 : Math.max(0, round(bill.amountPaid - bill.patientTotal));
 }
 
 /**

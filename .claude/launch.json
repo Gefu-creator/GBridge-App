@@ -9,8 +9,8 @@
 		},
 		{
 			"name": "gbridge-web-live",
-			"runtimeExecutable": "npx",
-			"runtimeArgs": ["vite", "dev", "--mode", "production", "--port", "5180", "--strictPort"],
+			"runtimeExecutable": "npm",
+			"runtimeArgs": ["run", "live"],
 			"port": 5180
 		}
 	]

@@ -63,6 +63,7 @@ Without provider keys, emails and WhatsApp messages are recorded as **simulated*
 | `npm run dev` | SvelteKit dev server |
 | `npm run dev:convex` | Convex dev backend + function watcher |
 | `npm run check` | Type-check every Svelte and TS file |
+| `npm run live` | Build and serve on port 5180 against the backend in `.env.production.local`. Use this, not `vite dev --mode production`, which would also repoint the dev server on 5173 |
 | `npm run build` | Production build (Cloudflare Worker + static assets) |
 | `npm run deploy:convex` | Deploy Convex functions to your production deployment |
 
