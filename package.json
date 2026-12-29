@@ -9,9 +9,13 @@
 		"build": "vite build",
 		"preview": "vite preview",
 		"check": "svelte-kit sync && svelte-check",
-		"deploy:convex": "convex deploy"
+		"deploy:convex": "convex deploy",
+		"test": "vitest run",
+		"test:watch": "vitest",
+		"typecheck:convex": "tsc -p src/convex/tsconfig.json --noEmit"
 	},
 	"devDependencies": {
+		"@edge-runtime/vm": "^5.0.0",
 		"@sveltejs/adapter-cloudflare": "^10.1.0",
 		"@sveltejs/kit": "^3.7.0",
 		"@sveltejs/ts-content-mapper": "^0.2.2",
@@ -19,11 +23,13 @@
 		"@tailwindcss/vite": "^4.3.5",
 		"@types/node": "^26.6.12",
 		"@types/qrcode": "^1.5.6",
+		"convex-test": "^0.0.76",
 		"svelte": "^5.63.0",
 		"svelte-check": "^4.8.2",
 		"tailwindcss": "^4.3.5",
 		"typescript": "^7.1.2",
 		"vite": "^8.4.6",
+		"vitest": "^5.1.2",
 		"wrangler": "^4.177.0"
 	},
 	"dependencies": {

@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Types, tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # The build only needs a syntactically valid URL; nothing connects to it in CI.
+      PUBLIC_CONVEX_URL: https://ci-placeholder.convex.cloud
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Backend types
+        run: npm run typecheck:convex
+
+      - name: Backend tests
+        run: npm test
+
+      - name: Svelte check
+        run: npm run check
+
+      - name: Build
+        run: npm run build
