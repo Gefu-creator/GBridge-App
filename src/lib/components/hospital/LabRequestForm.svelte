@@ -5,6 +5,7 @@
 	import { toast } from '#lib/stores/toast.svelte.ts';
 	import { useViewer } from '#lib/viewer.svelte.ts';
 	import { naira } from '#lib/utils/format.ts';
+	import { testPrice } from '#convex/lib/pricing.ts';
 	import { PRIORITIES } from '#convex/lib/constants.ts';
 	import { DIAGNOSES, type Payer } from '#convex/lib/hospital.ts';
 	import Field from '../ui/Field.svelte';
@@ -41,7 +42,7 @@
 	let enrolmentId = $state('');
 	let newOpen = $state(false);
 	let busy = $state(false);
-	const total = $derived((tests.data ?? []).filter((t) => selected.includes(t._id)).reduce((s, t) => s + t.price, 0));
+	const total = $derived((tests.data ?? []).filter((t) => selected.includes(t._id)).reduce((s, t) => s + testPrice(t).net, 0));
 
 	async function submit(e: SubmitEvent) {
 		e.preventDefault();

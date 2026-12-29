@@ -32,10 +32,13 @@
 	--color-coral-600: #ea580c;
 
 	--shadow-soft: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -12px rgb(15 23 42 / 0.12);
-	--shadow-glow: 0 18px 40px -18px rgb(29 151 212 / 0.55);
+	--shadow-glow: 0 18px 40px -18px rgb(16 185 129 / 0.6);
+	--shadow-lift: 0 2px 4px rgb(15 23 42 / 0.05), 0 22px 40px -18px rgb(14 116 144 / 0.35);
+	--shadow-3d: inset 0 -3px 0 rgb(0 0 0 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.35);
 
 	--animate-fade-up: fade-up 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 	--animate-float: float 6s ease-in-out infinite;
+	--animate-wiggle: wiggle 0.6s ease-in-out;
 
 	@keyframes fade-up {
 		from {
@@ -45,6 +48,18 @@
 		to {
 			opacity: 1;
 			transform: none;
+		}
+	}
+	@keyframes wiggle {
+		0%,
+		100% {
+			transform: rotate(0) scale(1);
+		}
+		30% {
+			transform: rotate(-10deg) scale(1.15);
+		}
+		60% {
+			transform: rotate(8deg) scale(1.1);
 		}
 	}
 	@keyframes float {
@@ -59,30 +74,55 @@
 }
 
 @utility gradient-brand {
-	background-image: linear-gradient(120deg, #0ea5e9 0%, #2563eb 55%, #7c3aed 100%);
+	background-image: linear-gradient(120deg, #10b981 0%, #0ea5e9 55%, #2563eb 100%);
 }
 @utility gradient-navy {
 	background-image: linear-gradient(165deg, #0d2152 0%, #112a66 55%, #0f2d74 100%);
 }
 @utility gradient-hero {
 	background-image: radial-gradient(1200px 600px at 10% -10%, rgb(56 189 248 / 0.35), transparent 60%),
-		radial-gradient(900px 500px at 100% 0%, rgb(124 58 237 / 0.35), transparent 60%),
-		radial-gradient(700px 400px at 60% 110%, rgb(249 115 22 / 0.18), transparent 60%),
+		radial-gradient(900px 500px at 100% 0%, rgb(16 185 129 / 0.38), transparent 60%),
+		radial-gradient(700px 400px at 60% 110%, rgb(132 204 22 / 0.16), transparent 60%),
 		linear-gradient(160deg, #07153a 0%, #0d2152 50%, #13307a 100%);
 }
 @utility gradient-card {
-	background-image: linear-gradient(135deg, #1d97d4 0%, #2a7fd6 45%, #3c5ad8 100%);
+	background-image: linear-gradient(135deg, #0ea371 0%, #1d97d4 50%, #2563eb 100%);
+}
+@utility bg-app {
+	background-color: var(--app-bg);
+}
+@utility bg-panel {
+	background-color: var(--panel);
 }
 @utility gradient-warm {
 	background-image: linear-gradient(120deg, #fb923c 0%, #f43f5e 100%);
 }
 @utility text-gradient {
-	background-image: linear-gradient(100deg, #38bdf8 0%, #818cf8 50%, #f0abfc 100%);
+	background-image: linear-gradient(100deg, #6ee7b7 0%, #38bdf8 55%, #a7f3d0 100%);
 	-webkit-background-clip: text;
 	background-clip: text;
 	color: transparent;
 }
 
+
+/* Light theme surfaces: a soft mint instead of plain white. The dark theme
+   sets its own values further down; `.theme-light` blocks (the printable
+   report, the logo chip) stay true white. */
+:root {
+	--app-bg: #dcf2e5;
+	--panel: #eef9f3;
+	--surface: #f8fdfa;
+	--surface-glass: rgb(238 249 243 / 0.85);
+}
+html:not(.dark) {
+	--color-slate-50: #eef8f2;
+	--color-slate-100: #e2f1e8;
+}
+.theme-light {
+	--surface: #ffffff;
+	--color-slate-50: #f8fafc;
+	--color-slate-100: #f1f5f9;
+}
 
 @layer base {
 	html {
@@ -108,6 +148,80 @@
 	.card {
 		min-width: 0;
 		@apply rounded-2xl border border-slate-200/80 bg-white shadow-soft;
+		transition:
+			transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1),
+			box-shadow 0.25s ease,
+			border-color 0.25s ease;
+	}
+	/* Lifts towards the viewer on hover. */
+	.card-hover:hover {
+		transform: perspective(900px) translateY(-4px) rotateX(2deg);
+		box-shadow: var(--shadow-lift);
+		@apply border-emerald-200;
+	}
+	/* An emoji in a raised, glossy tile; it wiggles when its card is hovered. */
+	.emoji-3d {
+		@apply grid shrink-0 place-items-center rounded-2xl text-2xl select-none;
+		width: 3rem;
+		height: 3rem;
+		background: radial-gradient(circle at 30% 25%, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0) 60%), var(--tile, #d1fae5);
+		box-shadow:
+			inset 0 -4px 0 rgb(0 0 0 / 0.08),
+			0 8px 16px -8px rgb(15 23 42 / 0.35);
+		transition: transform 0.3s ease;
+	}
+	.emoji-3d > span {
+		filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.18));
+	}
+	.group:hover .emoji-3d {
+		@apply animate-wiggle;
+	}
+	.date-3d {
+		@apply gradient-brand grid w-16 shrink-0 place-items-center rounded-2xl py-2 text-white;
+		box-shadow:
+			var(--shadow-3d),
+			0 12px 22px -12px rgb(16 185 129 / 0.8);
+		transition: transform 0.3s ease;
+	}
+	.card-hover:hover .date-3d {
+		transform: perspective(600px) rotateY(-12deg) scale(1.04);
+	}
+	.choice-3d {
+		@apply flex cursor-pointer flex-col items-center gap-1 rounded-2xl border border-slate-200 bg-white p-3 text-center transition;
+		box-shadow: inset 0 -3px 0 rgb(15 23 42 / 0.06);
+	}
+	.choice-3d:hover {
+		transform: translateY(-2px);
+		@apply border-emerald-300;
+	}
+	.choice-3d:focus-within {
+		@apply outline-2 outline-offset-2 outline-emerald-400;
+	}
+	.choice-3d-on {
+		@apply border-emerald-400 bg-emerald-50 ring-4 ring-emerald-100;
+	}
+	.offer-badge {
+		@apply rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700;
+	}
+	.pulse-pill {
+		@apply rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-700 motion-safe:animate-pulse;
+	}
+	.nav-emoji {
+		@apply grid size-7 shrink-0 place-items-center rounded-lg bg-white/10 text-[15px] leading-none transition;
+		box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.2);
+	}
+	.nav-active {
+		@apply gradient-brand text-white;
+		box-shadow:
+			var(--shadow-3d),
+			0 10px 22px -12px rgb(16 185 129 / 0.9);
+	}
+	.nav-link:hover {
+		transform: translateX(2px);
+	}
+	a:hover > .nav-emoji,
+	button:hover > .nav-emoji {
+		transform: scale(1.15) rotate(-6deg);
 	}
 	.card-pad {
 		@apply p-5 sm:p-6;
@@ -117,31 +231,39 @@
 	}
 
 	.btn {
-		@apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition disabled:cursor-not-allowed disabled:opacity-50;
+		@apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition enabled:hover:-translate-y-px enabled:active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50;
 	}
 	.btn-sm {
 		@apply px-3 py-1.5 text-xs;
 	}
 	.btn-primary {
-		@apply gradient-brand text-white shadow-glow hover:brightness-110 active:brightness-95;
+		@apply gradient-brand text-white hover:brightness-110 active:brightness-95;
+		box-shadow:
+			var(--shadow-3d),
+			var(--shadow-glow);
 	}
 	.btn-solid {
 		@apply bg-brand-500 text-white hover:bg-brand-600;
+		box-shadow: var(--shadow-3d);
 	}
 	.btn-navy {
 		@apply bg-navy-900 text-white hover:bg-navy-800;
 	}
 	.btn-outline {
-		@apply border border-slate-300 bg-white text-slate-700 hover:border-brand-400 hover:text-brand-700;
+		@apply border border-slate-300 bg-white text-slate-700 hover:border-emerald-400 hover:text-emerald-700 hover:shadow-md;
 	}
 	.btn-ghost {
 		@apply text-slate-600 hover:bg-slate-100;
 	}
 	.btn-danger {
 		@apply bg-rose-500 text-white hover:bg-rose-600;
+		box-shadow: var(--shadow-3d);
 	}
 	.btn-success {
 		@apply bg-emerald-500 text-white hover:bg-emerald-600;
+		box-shadow:
+			var(--shadow-3d),
+			0 10px 20px -12px rgb(16 185 129 / 0.9);
 	}
 	.btn-warm {
 		@apply gradient-warm text-white hover:brightness-110;
@@ -165,10 +287,11 @@
 	}
 
 	.chip {
-		@apply inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-brand-300;
+		@apply inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:-translate-y-px hover:border-emerald-300;
 	}
 	.chip-active {
-		@apply border-brand-500 bg-brand-500 text-white hover:border-brand-500;
+		@apply gradient-brand border-transparent text-white hover:border-transparent;
+		box-shadow: var(--shadow-3d);
 	}
 
 	.table {
@@ -181,7 +304,7 @@
 		@apply border-b border-slate-100 px-4 py-3.5 align-middle;
 	}
 	.table tbody tr {
-		@apply transition hover:bg-slate-50/80;
+		@apply transition hover:bg-emerald-50/60;
 	}
 
 	.kbd {
@@ -196,6 +319,29 @@
 	.no-print {
 		display: none !important;
 	}
+	:root,
+	html:not(.dark) {
+		--app-bg: #fff;
+		--panel: #fff;
+		--surface: #fff;
+		--color-slate-50: #f8fafc;
+		--color-slate-100: #f1f5f9;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+	}
+	.card-hover:hover,
+	.card-hover:hover .date-3d,
+	.choice-3d:hover {
+		transform: none;
+	}
 }
 
 /* ------------------------------------------------------------------ */
@@ -207,8 +353,11 @@
    layered utilities. `.theme-light` keeps a block (the printable report,
    the logo chip) in light colours in both themes. */
 html.dark {
+	--app-bg: #0b1324;
+	--panel: #111a2e;
 	--surface: #111a2e;
 	--surface-glass: rgb(17 26 46 / 0.85);
+	--shadow-lift: 0 2px 4px rgb(0 0 0 / 0.35), 0 22px 40px -18px rgb(16 185 129 / 0.35);
 	--color-slate-50: #0b1324;
 	--color-slate-100: #141d33;
 	--color-slate-200: #1f2a44;
@@ -248,12 +397,12 @@ html.dark {
 	--color-brand-700: #72c8f1;
 	--color-brand-800: #a9dff8;
 	--color-brand-900: #d4effc;
-	--color-violet-50: color-mix(in oklab, #8b5cf6 13%, transparent);
-	--color-violet-100: color-mix(in oklab, #8b5cf6 20%, transparent);
-	--color-violet-200: color-mix(in oklab, #8b5cf6 32%, transparent);
-	--color-violet-700: #c4b5fd;
-	--color-violet-800: #ddd6fe;
-	--color-violet-900: #ede9fe;
+	--color-green-50: color-mix(in oklab, #22c55e 13%, transparent);
+	--color-green-100: color-mix(in oklab, #22c55e 20%, transparent);
+	--color-green-200: color-mix(in oklab, #22c55e 32%, transparent);
+	--color-green-700: #86efac;
+	--color-green-800: #bbf7d0;
+	--color-green-900: #dcfce7;
 	--color-orange-50: color-mix(in oklab, #f97316 13%, transparent);
 	--color-orange-100: color-mix(in oklab, #f97316 20%, transparent);
 	--color-orange-200: color-mix(in oklab, #f97316 32%, transparent);
@@ -266,12 +415,12 @@ html.dark {
 	--color-teal-700: #5eead4;
 	--color-teal-800: #99f6e4;
 	--color-teal-900: #ccfbf1;
-	--color-indigo-50: color-mix(in oklab, #6366f1 13%, transparent);
-	--color-indigo-100: color-mix(in oklab, #6366f1 20%, transparent);
-	--color-indigo-200: color-mix(in oklab, #6366f1 32%, transparent);
-	--color-indigo-700: #a5b4fc;
-	--color-indigo-800: #c7d2fe;
-	--color-indigo-900: #e0e7ff;
+	--color-cyan-50: color-mix(in oklab, #06b6d4 13%, transparent);
+	--color-cyan-100: color-mix(in oklab, #06b6d4 20%, transparent);
+	--color-cyan-200: color-mix(in oklab, #06b6d4 32%, transparent);
+	--color-cyan-700: #67e8f9;
+	--color-cyan-800: #a5f3fc;
+	--color-cyan-900: #cffafe;
 	--color-navy-50: color-mix(in oklab, #3a5fb8 18%, transparent);
 	--color-navy-100: color-mix(in oklab, #3a5fb8 26%, transparent);
 	--shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.5);
@@ -317,12 +466,12 @@ html.dark .theme-light {
 	--color-brand-700: #106192;
 	--color-brand-800: #134f77;
 	--color-brand-900: #154364;
-	--color-violet-50: #f5f3ff;
-	--color-violet-100: #ede9fe;
-	--color-violet-200: #ddd6fe;
-	--color-violet-700: #6d28d9;
-	--color-violet-800: #5b21b6;
-	--color-violet-900: #4c1d95;
+	--color-green-50: #f0fdf4;
+	--color-green-100: #dcfce7;
+	--color-green-200: #bbf7d0;
+	--color-green-700: #15803d;
+	--color-green-800: #166534;
+	--color-green-900: #14532d;
 	--color-orange-50: #fff7ed;
 	--color-orange-100: #ffedd5;
 	--color-orange-200: #fed7aa;
@@ -335,32 +484,35 @@ html.dark .theme-light {
 	--color-teal-700: #0f766e;
 	--color-teal-800: #115e59;
 	--color-teal-900: #134e4a;
-	--color-indigo-50: #eef2ff;
-	--color-indigo-100: #e0e7ff;
-	--color-indigo-200: #c7d2fe;
-	--color-indigo-700: #4338ca;
-	--color-indigo-800: #3730a3;
-	--color-indigo-900: #312e81;
+	--color-cyan-50: #ecfeff;
+	--color-cyan-100: #cffafe;
+	--color-cyan-200: #a5f3fc;
+	--color-cyan-700: #0e7490;
+	--color-cyan-800: #155e75;
+	--color-cyan-900: #164e63;
 	--color-navy-50: #eef3ff;
 	--color-navy-100: #dbe5ff;
 	--shadow-soft: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -12px rgb(15 23 42 / 0.12);
 	color-scheme: light;
 }
-html.dark :is(.bg-white, .card, .input:not(:disabled), .chip:not(.chip-active), .btn-outline):not(.theme-light, .theme-light *),
-html.dark :is(.hover\:bg-white:hover, .focus\:bg-white:focus):not(.theme-light, .theme-light *) {
+html :is(.bg-white, .card, .input:not(:disabled), .chip:not(.chip-active), .btn-outline, .choice-3d:not(.choice-3d-on)):not(.theme-light, .theme-light *),
+html :is(.hover\:bg-white:hover, .focus\:bg-white:focus):not(.theme-light, .theme-light *) {
 	background-color: var(--surface);
 }
-html.dark :is(.bg-white\/85, .bg-white\/90):not(.theme-light, .theme-light *) {
+html :is(.bg-white\/85, .bg-white\/90):not(.theme-light, .theme-light *) {
 	background-color: var(--surface-glass);
 }
-html.dark .ring-white:not(.theme-light, .theme-light *) {
+html .ring-white:not(.theme-light, .theme-light *) {
 	--tw-ring-color: var(--surface);
 }
-html.dark .from-white:not(.theme-light, .theme-light *) {
+html .from-white:not(.theme-light, .theme-light *) {
 	--tw-gradient-from: var(--surface);
 }
-html.dark .to-white:not(.theme-light, .theme-light *) {
+html .to-white:not(.theme-light, .theme-light *) {
 	--tw-gradient-to: var(--surface);
+}
+html.dark .emoji-3d {
+	background: radial-gradient(circle at 30% 25%, rgb(255 255 255 / 0.18), rgb(255 255 255 / 0) 60%), var(--tile, rgb(16 185 129 / 0.2));
 }
 html.dark :is(.text-navy-900, .text-navy-800, .hover\:text-navy-900:hover):not(.theme-light, .theme-light *) {
 	color: var(--color-slate-900);
@@ -370,8 +522,8 @@ html.dark .text-rose-600:not(.theme-light, .theme-light *) { color: #fb7185; }
 html.dark .text-amber-600:not(.theme-light, .theme-light *) { color: #fbbf24; }
 html.dark .text-sky-600:not(.theme-light, .theme-light *) { color: #38bdf8; }
 html.dark .text-brand-600:not(.theme-light, .theme-light *) { color: #3caee6; }
-html.dark .text-violet-600:not(.theme-light, .theme-light *) { color: #a78bfa; }
+html.dark .text-green-600:not(.theme-light, .theme-light *) { color: #4ade80; }
 html.dark .text-orange-600:not(.theme-light, .theme-light *) { color: #fb923c; }
 html.dark .text-teal-600:not(.theme-light, .theme-light *) { color: #2dd4bf; }
-html.dark .text-indigo-600:not(.theme-light, .theme-light *) { color: #818cf8; }
+html.dark .text-cyan-600:not(.theme-light, .theme-light *) { color: #22d3ee; }
 html.dark .text-brand-500:not(.theme-light, .theme-light *) { color: #3caee6; }

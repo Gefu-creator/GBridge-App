@@ -54,7 +54,7 @@ export async function priceOrder(
 	const itemOverrides: Record<string, { type: 'percent' | 'amount'; value: number }> = {};
 	for (const o of overrides?.items ?? []) itemOverrides[o.testId] = { type: o.type, value: o.value };
 	const q = quote(
-		tests.map((t) => ({ testId: t._id, code: t.code, name: t.name, category: t.category, price: t.price })),
+		tests.map((t) => ({ ...t, testId: t._id })),
 		rules,
 		{ items: itemOverrides, order: overrides?.order ?? null }
 	);

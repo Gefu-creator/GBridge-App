@@ -1,8 +1,9 @@
 import { ConvexError, v } from 'convex/values';
 import { mutation, query } from './_generated/server';
-import { paramV } from './schema';
+import { discountTypeV, paramV } from './schema';
 import { ADMIN_ROLES } from './lib/constants';
-import { audit, requireRole } from './lib/server';
+import { audit, naira, requireRole } from './lib/server';
+import { testPrice } from './lib/pricing';
 
 /** Public + authenticated catalog: the single source for every test dropdown. */
 export const list = query({
@@ -48,6 +49,9 @@ export const upsert = mutation({
 			.unique();
 		if (dupe && dupe._id !== id) throw new ConvexError(`Test code ${data.code} is already in use.`);
 		if (id) {
+			const current = await ctx.db.get('tests', id);
+			if (current?.discountType === 'amount' && (current.discountValue ?? 0) > data.price)
+				throw new ConvexError(`This test has a ${naira(current.discountValue!)} discount. Lower or remove it in Admin → Test Pricing first.`);
 			await ctx.db.patch(id, data);
 			await audit(ctx, viewer, 'update_test', 'tests', id, data.name);
 			return id;
@@ -55,6 +59,57 @@ export const upsert = mutation({
 		const newId = await ctx.db.insert('tests', data);
 		await audit(ctx, viewer, 'create_test', 'tests', newId, data.name);
 		return newId;
+	}
+});
+
+/**
+ * The Admin console's price editor: the list price and the public discount.
+ * Every dropdown, price list and new request reads them from here; requests
+ * and invoices already raised keep the price they were raised at.
+ */
+export const setPricing = mutation({
+	args: {
+		token: v.string(),
+		id: v.id('tests'),
+		price: v.number(),
+		discount: v.union(
+			v.null(),
+			v.object({
+				type: discountTypeV,
+				value: v.number(),
+				until: v.optional(v.string()),
+				label: v.optional(v.string())
+			})
+		)
+	},
+	handler: async (ctx, { token, id, price, discount }) => {
+		const viewer = await requireRole(ctx, token, ADMIN_ROLES);
+		const test = await ctx.db.get('tests', id);
+		if (!test) throw new ConvexError('Test not found.');
+		if (!Number.isFinite(price) || price < 0) throw new ConvexError('Enter a price of zero or more.');
+		if (discount) {
+			if (!Number.isFinite(discount.value) || discount.value <= 0) throw new ConvexError('Enter a discount greater than zero.');
+			if (discount.type === 'percent' && discount.value > 100) throw new ConvexError('A percentage discount cannot exceed 100%.');
+			if (discount.type === 'amount' && discount.value > price) throw new ConvexError(`The discount is more than the price (${naira(price)}).`);
+			if (discount.until && !/^\d{4}-\d{2}-\d{2}$/.test(discount.until)) throw new ConvexError('Choose a valid end date.');
+		}
+		const next = {
+			price,
+			discountType: discount?.type,
+			discountValue: discount?.value,
+			discountUntil: discount?.until || undefined,
+			discountLabel: discount?.label?.trim() || undefined
+		};
+		await ctx.db.patch('tests', id, next);
+		const after = testPrice(next);
+		await audit(
+			ctx,
+			viewer,
+			'update_test_price',
+			'tests',
+			id,
+			`${test.code}: ${naira(test.price)} → ${naira(price)}${after.badge ? ` (${after.badge}, pays ${naira(after.net)})` : ''}`
+		);
 	}
 });
 

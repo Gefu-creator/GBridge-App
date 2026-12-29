@@ -19,7 +19,7 @@
 	const viewer = useViewer();
 	const q = useQuery(api.hospital.common.overview, () => withToken());
 	const d = $derived(q.data);
-	const payerColor: Record<string, string> = { self: '#0ea5e9', nhis: '#10b981', hmo: '#8b5cf6', corporate: '#f59e0b' };
+	const payerColor: Record<string, string> = { self: '#0ea5e9', nhis: '#10b981', hmo: '#22c55e', corporate: '#f59e0b' };
 	const hour = new Date().getHours();
 	const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 </script>
@@ -46,7 +46,7 @@
 	<div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 		<StatCard label="Emergencies today" value={d.emergencies} icon={Siren} tone="rose" href="/hospital/opd" />
 		<StatCard label="Appointments today" value={d.appointmentsToday} icon={CalendarClock} tone="brand" href="/hospital/appointments" />
-		<StatCard label="Prescriptions to dispense" value={d.rxPending} icon={Pill} tone="violet" href="/hospital/pharmacy/prescriptions" />
+		<StatCard label="Prescriptions to dispense" value={d.rxPending} icon={Pill} tone="green" href="/hospital/pharmacy/prescriptions" />
 		<StatCard label="Low-stock items" value={d.lowStock} icon={HeartPulse} tone="amber" href="/hospital/pharmacy/inventory" />
 	</div>
 
@@ -105,7 +105,7 @@
 			<div class="mt-6 grid grid-cols-2 gap-3 text-sm">
 				<a href="/hospital/billing" class="rounded-2xl bg-slate-50 p-3 hover:bg-brand-50"><Receipt size={16} class="mb-1 text-brand-600" />Billing</a>
 				<a href="/hospital/nhis" class="rounded-2xl bg-slate-50 p-3 hover:bg-brand-50"><ShieldPlus size={16} class="mb-1 text-emerald-600" />NHIS desk</a>
-				<a href="/hospital/ipd/admissions" class="rounded-2xl bg-slate-50 p-3 hover:bg-brand-50"><BedDouble size={16} class="mb-1 text-violet-600" />Admissions</a>
+				<a href="/hospital/ipd/admissions" class="rounded-2xl bg-slate-50 p-3 hover:bg-brand-50"><BedDouble size={16} class="mb-1 text-green-600" />Admissions</a>
 				<a href="/hospital/billing?status=open" class="rounded-2xl bg-slate-50 p-3 hover:bg-brand-50"><Wallet size={16} class="mb-1 text-amber-600" />Open bills</a>
 			</div>
 		</div>

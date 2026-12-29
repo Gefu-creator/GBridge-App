@@ -29,7 +29,7 @@ import {
 	Microscope,
 	Tags
 } from '@lucide/svelte';
-import { ADMIN_ROLES, CLINIC_ROLES, HOSPITAL_ROLES, LAB_ROLES, type Role } from '#convex/lib/constants.ts';
+import { ADMIN_ROLES, CLINIC_ROLES, HOSPITAL_ROLES, LAB_BOOKING_ROLES, LAB_ROLES, type Role } from '#convex/lib/constants.ts';
 
 export type NavItem = {
 	label: string;
@@ -42,6 +42,7 @@ export type NavItem = {
 
 export const LAB_NAV: NavItem[] = [
 	{ label: 'Overview', href: '/lab', icon: LayoutDashboard },
+	{ label: 'Appointments', href: '/lab/appointments', icon: CalendarClock, badge: 'appointments', roles: LAB_BOOKING_ROLES },
 	{
 		label: 'Test Requests',
 		icon: ClipboardList,
@@ -74,6 +75,7 @@ export const LAB_NAV: NavItem[] = [
 export const ADMIN_NAV: NavItem[] = [
 	{ label: 'Console Overview', href: '/admin', icon: ShieldCheck },
 	{ label: 'Users & Roles', href: '/admin/users', icon: UserCog },
+	{ label: 'Test Pricing', href: '/admin/pricing', icon: BadgePercent },
 	{ label: 'Audit Trail', href: '/admin/audit', icon: ScrollText },
 	{ label: 'System Settings', href: '/admin/settings', icon: Settings },
 	{ label: 'General Hospital', href: '/hospital', icon: Hospital },
@@ -101,6 +103,7 @@ export const CLINIC_NAV: NavItem[] = [
 
 export const PATIENT_NAV: NavItem[] = [
 	{ label: 'Overview', href: '/patient', icon: LayoutDashboard },
+	{ label: 'Appointments', href: '/patient/appointments', icon: CalendarClock, badge: 'appointments' },
 	{ label: 'Tests & Reports', href: '/patient/reports', icon: FileChartColumn },
 	{ label: 'Invoices & Payments', href: '/patient/billing', icon: Wallet },
 	{ label: 'My Profile', href: '/patient/profile', icon: UserRound },

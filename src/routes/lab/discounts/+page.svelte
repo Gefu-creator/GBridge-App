@@ -15,7 +15,7 @@
 	let scope = $state('');
 	const rows = $derived((q.data ?? []).filter((r) => (!scope || r.scope === scope) && (!term || `${r.clinicName} ${r.clinicCode} ${r.summary} ${r.label ?? ''}`.toLowerCase().includes(term.toLowerCase()))));
 	const scopeLabel: Record<string, string> = { all: 'All tests', category: 'Category', test: 'Specific test', order: 'Combined tests' };
-	const scopeTone: Record<string, string> = { all: 'sky', category: 'violet', test: 'amber', order: 'emerald' };
+	const scopeTone: Record<string, string> = { all: 'sky', category: 'green', test: 'amber', order: 'emerald' };
 </script>
 
 <svelte:head><title>Discount rules · GBridge Lab</title></svelte:head>

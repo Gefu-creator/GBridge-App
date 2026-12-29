@@ -38,7 +38,7 @@
 	const cell = (id: string, date: string) => shifts.find((s) => s.staffId === id && s.date === date);
 	const mine = $derived((q.data ?? []).filter((s) => s.staffId === me._id && s.date === today));
 	const move = (n: number) => { const d = new Date(start); d.setDate(d.getDate() + n * 7); start = d; };
-	const shiftStyle: Record<string, string> = { morning: 'bg-amber-50 text-amber-800 border-amber-200', afternoon: 'bg-sky-50 text-sky-800 border-sky-200', night: 'bg-indigo-50 text-indigo-800 border-indigo-200', on_call: 'bg-violet-50 text-violet-800 border-violet-200' };
+	const shiftStyle: Record<string, string> = { morning: 'bg-amber-50 text-amber-800 border-amber-200', afternoon: 'bg-sky-50 text-sky-800 border-sky-200', night: 'bg-cyan-50 text-cyan-800 border-cyan-200', on_call: 'bg-green-50 text-green-800 border-green-200' };
 
 	let open = $state(false);
 	let form = $state({ staffId: '', shift: 'morning' as keyof typeof SHIFT_TYPES, department: HOSPITAL_DEPARTMENTS[0], note: '', dates: [] as string[] });

@@ -42,7 +42,7 @@
 	<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 		<StatCard label="Requests in progress" value={d.stats.pending} icon={Clock} tone="amber" href="/clinic/requests" />
 		<StatCard label="Results ready" value={d.stats.completed} icon={CheckCircle} tone="emerald" href="/clinic/reports" />
-		<StatCard label="Referred patients" value={d.patients} icon={Users} tone="violet" href="/clinic/patients" />
+		<StatCard label="Referred patients" value={d.patients} icon={Users} tone="green" href="/clinic/patients" />
 		<StatCard label="Discounts saved" value={naira(d.stats.discounts, 0)} icon={BadgePercent} tone="rose" hint="Off {naira(d.stats.gross, 0)} at list price" href="/clinic/discounts" />
 	</div>
 

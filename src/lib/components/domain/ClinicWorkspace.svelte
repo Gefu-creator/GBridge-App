@@ -113,7 +113,7 @@
 	<div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 		<StatCard label="Requests" value={q.data!.stats.orders} tone="brand" hint="{q.data!.stats.pending} in progress" />
 		<StatCard label="Completed" value={q.data!.stats.completed} tone="emerald" />
-		<StatCard label="Total billed" value={naira(q.data!.stats.billed, 0)} tone="violet" hint="{naira(q.data!.stats.paid, 0)} paid" />
+		<StatCard label="Total billed" value={naira(q.data!.stats.billed, 0)} tone="green" hint="{naira(q.data!.stats.paid, 0)} paid" />
 		<StatCard label="Discounts received" value={naira(q.data!.stats.discounts, 0)} tone="rose" hint="Off {naira(q.data!.stats.gross, 0)} gross" />
 	</div>
 

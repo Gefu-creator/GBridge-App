@@ -75,7 +75,7 @@
 	const selectedTests = $derived((catalog.data ?? []).filter((t) => testIds.includes(t._id)));
 	const q = $derived(
 		quote(
-			selectedTests.map((t) => ({ testId: t._id, code: t.code, name: t.name, category: t.category, price: t.price })),
+			selectedTests.map((t) => ({ ...t, testId: t._id as string })),
 			effectiveClinic ? ((rules.data ?? []) as unknown as PricingRule[]) : [],
 			mode === 'lab' ? { items: overrides, order: orderOverride.value > 0 ? orderOverride : null } : {}
 		)
@@ -271,7 +271,7 @@
 				<p class="mt-1 text-3xl font-extrabold">{naira(q.total)}</p>
 				<div class="mt-4 grid grid-cols-2 gap-3 border-t border-white/20 pt-3 text-xs">
 					<div><p class="text-white/70">Gross</p><p class="text-base font-bold">{naira(q.subtotal)}</p></div>
-					<div><p class="text-white/70">Partner savings</p><p class="text-base font-bold">{naira(q.discountTotal)}</p></div>
+					<div><p class="text-white/70">You save</p><p class="text-base font-bold">{naira(q.discountTotal)}</p></div>
 				</div>
 			</div>
 			<div class="divide-y divide-slate-100">
@@ -295,7 +295,7 @@
 						{/if}
 					</div>
 				{:else}
-					<p class="px-5 py-8 text-center text-sm text-slate-400">Selected tests will appear here with partner discounts applied.</p>
+					<p class="px-5 py-8 text-center text-sm text-slate-400">Selected tests will appear here with any discounts applied.</p>
 				{/each}
 				{#if q.orderDiscountAmount}
 					<div class="flex justify-between px-5 py-3 text-sm font-semibold text-emerald-600"><span>{q.orderDiscountSource}</span><span>−{naira(q.orderDiscountAmount)}</span></div>

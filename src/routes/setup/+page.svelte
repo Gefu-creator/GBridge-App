@@ -60,7 +60,7 @@
 				</form>
 				{#if status.data?.demoAllowed}
 				<div class="rounded-2xl border border-slate-200 bg-slate-50 p-6">
-					<Database class="text-violet-500" />
+					<Database class="text-green-500" />
 					<p class="mt-3 font-bold">Demo dataset</p>
 					<p class="mt-2 text-sm text-slate-500">3 partner clinics with discount rules, 1 pending application, 8 patients, 10 requests across every stage, staff accounts for each role.</p>
 					<button class="btn btn-navy mt-6 w-full" disabled={busy} onclick={demo}>Load demo data</button>

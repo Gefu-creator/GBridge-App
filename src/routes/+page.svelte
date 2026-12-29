@@ -30,8 +30,8 @@
 		Zap
 	} from '@lucide/svelte';
 	import { api } from '#lib/convex.ts';
-	import { naira } from '#lib/utils/format.ts';
 	import PublicShell from '#lib/components/landing/PublicShell.svelte';
+	import Price from '#lib/components/ui/Price.svelte';
 
 	const catalog = useQuery(api.catalog.list, {});
 	let code = $state('');
@@ -40,19 +40,19 @@
 	const categories = $derived([...new Set((catalog.data ?? []).map((t) => t.category))]);
 
 	const steps = [
-		{ icon: ClipboardList, title: 'Clinic sends request', body: 'Doctor or nurse picks tests from our shared catalog, selects the patient and signs the request with their licence details.' },
-		{ icon: BadgePercent, title: 'Partner discount & invoice', body: 'GBridge confirms, applies your negotiated discount per test or per bundle, and sends the patient an invoice with a payment link.' },
-		{ icon: Syringe, title: 'Sample & analysis', body: 'Once paid, the sample is collected, barcoded and processed with full chain-of-custody on the LIMS bench.' },
-		{ icon: ShieldCheck, title: 'Certified & delivered', body: 'A licensed scientist or pathologist certifies the report. It lands in the clinic dashboard, patient WhatsApp, email and as a verifiable PDF.' }
+		{ icon: ClipboardList, emoji: '📝', title: 'Clinic sends request', body: 'Doctor or nurse picks tests from our shared catalog, selects the patient and signs the request with their licence details.' },
+		{ icon: BadgePercent, emoji: '🏷️', title: 'Partner discount & invoice', body: 'GBridge confirms, applies your negotiated discount per test or per bundle, and sends the patient an invoice with a payment link.' },
+		{ icon: Syringe, emoji: '🧫', title: 'Sample & analysis', body: 'Once paid, the sample is collected, barcoded and processed with full chain-of-custody on the LIMS bench.' },
+		{ icon: ShieldCheck, emoji: '✅', title: 'Certified & delivered', body: 'A licensed scientist or pathologist certifies the report. It lands in the clinic dashboard, patient WhatsApp, email and as a verifiable PDF.' }
 	];
 
 	const services = [
-		{ icon: HeartPulse, title: 'Haematology', body: 'FBC, genotype, clotting profiles and blood grouping.', tone: 'from-rose-500 to-orange-400' },
-		{ icon: FlaskConical, title: 'Clinical Chemistry', body: 'E/U/Cr, LFT, lipid profile, HbA1c, cardiac markers.', tone: 'from-sky-500 to-blue-600' },
-		{ icon: Microscope, title: 'Microbiology', body: 'Cultures & sensitivity for urine, stool, blood and swabs.', tone: 'from-emerald-500 to-teal-500' },
-		{ icon: Sparkles, title: 'Hormones & Fertility', body: 'Thyroid, female hormonal profile, semen analysis, β-hCG.', tone: 'from-fuchsia-500 to-violet-600' },
-		{ icon: ScanLine, title: 'Imaging & Radiology', body: 'Pelvic, abdominal & obstetric scans, chest X-ray, ECG.', tone: 'from-indigo-500 to-purple-600' },
-		{ icon: Zap, title: 'Molecular / PCR', body: 'HBV & HIV viral loads with consultant interpretation.', tone: 'from-amber-500 to-orange-500' }
+		{ icon: HeartPulse, emoji: '🩸', title: 'Haematology', body: 'FBC, genotype, clotting profiles and blood grouping.', tone: 'from-emerald-400 to-teal-500' },
+		{ icon: FlaskConical, title: 'Clinical Chemistry', body: 'E/U/Cr, LFT, lipid profile, HbA1c, cardiac markers.', emoji: '⚗️', tone: 'from-sky-500 to-blue-600' },
+		{ icon: Microscope, title: 'Microbiology', body: 'Cultures & sensitivity for urine, stool, blood and swabs.', emoji: '🦠', tone: 'from-green-500 to-emerald-600' },
+		{ icon: Sparkles, title: 'Hormones & Fertility', body: 'Thyroid, female hormonal profile, semen analysis, β-hCG.', emoji: '🧬', tone: 'from-teal-400 to-sky-500' },
+		{ icon: ScanLine, title: 'Imaging & Radiology', body: 'Pelvic, abdominal & obstetric scans, chest X-ray, ECG.', emoji: '🩻', tone: 'from-cyan-500 to-blue-600' },
+		{ icon: Zap, title: 'Molecular / PCR', body: 'HBV & HIV viral loads with consultant interpretation.', emoji: '🔬', tone: 'from-lime-400 to-emerald-500' }
 	];
 </script>
 
@@ -81,7 +81,7 @@
 			<!-- Product mock -->
 			<div class="relative hidden lg:block">
 				<div class="absolute -top-10 -left-8 size-40 rounded-full bg-sky-400/30 blur-3xl"></div>
-				<div class="absolute -right-6 -bottom-10 size-48 rounded-full bg-violet-500/30 blur-3xl"></div>
+				<div class="absolute -right-6 -bottom-10 size-48 rounded-full bg-green-500/30 blur-3xl"></div>
 				<div class="relative rounded-[28px] border border-white/15 bg-white/10 p-3 shadow-2xl backdrop-blur-xl">
 					<div class="rounded-[22px] bg-white p-5 text-slate-800">
 						<div class="flex items-center justify-between">
@@ -89,12 +89,12 @@
 							<span class="flex items-center gap-2 text-[11px] font-semibold text-slate-500"><Bell size={14} /> MEDIREST HOSPITAL</span>
 						</div>
 						<div class="mt-4 grid grid-cols-3 gap-3">
-							{#each [['Test Completed', '309', 'bg-sky-50'], ['In Progress', '53', 'bg-violet-50'], ['Pending', '30', 'bg-orange-50']] as [l, v, bg] (l)}
+							{#each [['Test Completed', '309', 'bg-sky-50'], ['In Progress', '53', 'bg-green-50'], ['Pending', '30', 'bg-orange-50']] as [l, v, bg] (l)}
 								<div class="rounded-2xl {bg} p-3"><p class="text-[10px] text-slate-500">{l}</p><p class="text-xl font-extrabold">{v}</p></div>
 							{/each}
 						</div>
 						<div class="mt-4 space-y-2">
-							{#each [['EA', 'Emmanuel Amos', 'Malaria, FBC', 'completed', 'bg-emerald-50 text-emerald-600'], ['BZ', 'Buhari Zakari', 'Retroviral, HBsAg', 'processing', 'bg-violet-50 text-violet-600'], ['GR', 'Gloria Rotimi', 'Pelvic Scan', 'certified', 'bg-teal-50 text-teal-600']] as [i, n, t, s, c] (n)}
+							{#each [['EA', 'Emmanuel Amos', 'Malaria, FBC', 'completed', 'bg-emerald-50 text-emerald-600'], ['BZ', 'Buhari Zakari', 'Retroviral, HBsAg', 'processing', 'bg-green-50 text-green-600'], ['GR', 'Gloria Rotimi', 'Pelvic Scan', 'certified', 'bg-teal-50 text-teal-600']] as [i, n, t, s, c] (n)}
 								<div class="flex items-center gap-3 rounded-xl border border-slate-100 p-2.5">
 									<span class="grid size-8 place-items-center rounded-full bg-orange-500 text-[10px] font-bold text-white">{i}</span>
 									<div class="flex-1"><p class="text-xs font-bold uppercase">{n}</p><p class="text-[10px] text-slate-400 uppercase">{t}</p></div>
@@ -135,9 +135,8 @@
 		</div>
 		<div class="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
 			{#each services as s (s.title)}
-				{const Icon = $derived(s.icon)}
-				<div class="group card p-7 transition hover:-translate-y-1 hover:shadow-xl">
-					<span class="grid size-14 place-items-center rounded-2xl bg-gradient-to-br {s.tone} text-white shadow-lg"><Icon size={24} /></span>
+				<div class="group card card-hover p-7">
+					<span class="grid size-14 place-items-center rounded-2xl bg-gradient-to-br {s.tone} text-3xl shadow-lg transition group-hover:scale-110 group-hover:-rotate-6" style="box-shadow: var(--shadow-3d), 0 12px 24px -12px rgb(15 23 42 / 0.45)" aria-label={s.title}>{s.emoji}</span>
 					<h3 class="mt-5 text-lg font-bold text-slate-900">{s.title}</h3>
 					<p class="mt-2 text-sm text-slate-500">{s.body}</p>
 				</div>
@@ -154,10 +153,9 @@
 			</div>
 			<div class="mt-14 grid gap-6 lg:grid-cols-4">
 				{#each steps as s, i (s.title)}
-					{const Icon = $derived(s.icon)}
-					<div class="relative card p-6">
+					<div class="group relative card card-hover p-6">
 						<span class="absolute top-5 right-5 text-5xl font-black text-slate-100">0{i + 1}</span>
-						<span class="gradient-brand relative grid size-12 place-items-center rounded-2xl text-white shadow-glow"><Icon size={22} /></span>
+						<span class="date-3d relative size-12! w-12! text-2xl" aria-hidden="true">{s.emoji}</span>
 						<h3 class="relative mt-5 font-bold text-slate-900">{s.title}</h3>
 						<p class="relative mt-2 text-sm text-slate-500">{s.body}</p>
 					</div>
@@ -235,7 +233,7 @@
 					<span class="rounded-full bg-brand-50 px-2.5 py-1 text-[10px] font-bold text-brand-700 uppercase">{t.category}</span>
 					<p class="mt-3 font-bold text-slate-900">{t.name}</p>
 					<p class="mt-1 text-xs text-slate-500">{t.sampleType} · results in {t.turnaroundHours < 24 ? `${t.turnaroundHours}h` : `${Math.round(t.turnaroundHours / 24)} days`}</p>
-					<p class="mt-4 text-xl font-extrabold text-navy-900">{naira(t.price, 0)}</p>
+					<p class="mt-4"><Price test={t} size="md" align="left" /></p>
 				</div>
 			{:else}
 				{#each Array(8) as _, i (i)}<div class="h-36 animate-pulse rounded-2xl bg-slate-100"></div>{/each}

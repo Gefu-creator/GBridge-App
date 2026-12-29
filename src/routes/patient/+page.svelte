@@ -8,6 +8,7 @@
 	import StatusBadge from '#lib/components/ui/StatusBadge.svelte';
 	import Loading from '#lib/components/ui/Loading.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
+	import AppointmentsWidget from '#lib/components/appointments/AppointmentsWidget.svelte';
 
 	const q = useQuery(api.dashboard.patient, () => withToken());
 	const d = $derived(q.data);
@@ -43,11 +44,13 @@
 		</div>
 	{/if}
 
+	<AppointmentsWidget side="patient" />
+
 	<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 		<StatCard label="Tests done" value={d.stats.tests} icon={FlaskConical} tone="brand" />
 		<StatCard label="In progress" value={d.stats.inProgress} icon={HeartPulse} tone="amber" />
 		<StatCard label="Certified reports" value={d.stats.reports} icon={FileChartColumn} tone="emerald" href="/patient/reports" />
-		<StatCard label="Partner savings" value={naira(d.stats.saved, 0)} icon={BadgePercent} tone="violet" />
+		<StatCard label="Your savings" value={naira(d.stats.saved, 0)} icon={BadgePercent} tone="green" />
 	</div>
 
 	<div class="card mt-6">

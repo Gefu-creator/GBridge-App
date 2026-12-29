@@ -15,7 +15,7 @@
 	const q = useQuery(api.admin.auditLogs, () => withToken({ entity: entity || undefined, limit: 500 }));
 	const rows = $derived((q.data ?? []).filter((l) => !term || `${l.actorName} ${l.action} ${l.detail ?? ''}`.toLowerCase().includes(term.toLowerCase())));
 	const entities = ['orders', 'patients', 'clinics', 'invoices', 'reports', 'users', 'tests', 'discountRules', 'settings', 'encounters'];
-	const tone: Record<string, string> = { orders: 'sky', patients: 'violet', clinics: 'amber', invoices: 'emerald', reports: 'teal', users: 'rose' };
+	const tone: Record<string, string> = { orders: 'sky', patients: 'green', clinics: 'amber', invoices: 'emerald', reports: 'teal', users: 'rose' };
 </script>
 
 <svelte:head><title>Audit trail · GBridge Admin</title></svelte:head>

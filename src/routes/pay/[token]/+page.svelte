@@ -102,7 +102,7 @@
 				</div>
 				<div class="ml-auto w-full max-w-xs space-y-1.5 p-6 text-sm">
 					<div class="flex justify-between"><span class="text-slate-500">Subtotal</span><span>{naira(inv.subtotal)}</span></div>
-					{#if inv.discount}<div class="flex justify-between text-emerald-600"><span>Partner discount</span><span>− {naira(inv.discount)}</span></div>{/if}
+					{#if inv.discount}<div class="flex justify-between text-emerald-600"><span>Discount</span><span>− {naira(inv.discount)}</span></div>{/if}
 					<div class="flex justify-between border-t border-slate-100 pt-2 text-base font-extrabold"><span>Total</span><span>{naira(inv.total)}</span></div>
 					{#if inv.amountPaid}<div class="flex justify-between text-slate-500"><span>Paid</span><span>{naira(inv.amountPaid)}</span></div>{/if}
 				</div>

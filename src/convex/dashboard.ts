@@ -58,7 +58,7 @@ export const lab = query({
 			.slice(0, 6);
 
 		const sources = { partner: 0, manual_referral: 0, walk_in: 0 } as Record<string, number>;
-		for (const o of live) sources[o.source]++;
+		for (const o of live) sources[o.source] = (sources[o.source] ?? 0) + 1;
 
 		const recent = await Promise.all(
 			orders

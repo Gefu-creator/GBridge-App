@@ -73,7 +73,7 @@
 			<button class="btn btn-primary mt-5" disabled={busy === 'billing'}>Save billing</button>
 		</form>
 		<form class="card card-pad" onsubmit={(e) => (e.preventDefault(), save('delivery'))}>
-			<p class="section-title flex items-center gap-2"><Send size={18} class="text-violet-500" /> Result delivery</p>
+			<p class="section-title flex items-center gap-2"><Send size={18} class="text-green-500" /> Result delivery</p>
 			<div class="mt-4 space-y-3 text-sm">
 				<label class="flex items-start gap-3"><input type="checkbox" class="mt-1" bind:checked={s.delivery.autoDeliverOnCertify} /><span><b>Deliver automatically on certification</b><span class="block text-xs text-slate-500">Send the report to the clinic dashboard and the patient as soon as it is certified.</span></span></label>
 				<label class="flex items-center gap-3"><input type="checkbox" bind:checked={s.delivery.sendWhatsapp} /> Send result copies to patient WhatsApp</label>

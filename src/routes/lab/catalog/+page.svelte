@@ -6,7 +6,6 @@
 	import { toast } from '#lib/stores/toast.svelte.ts';
 	import { useViewer } from '#lib/viewer.svelte.ts';
 	import { ADMIN_ROLES, DEPARTMENTS, SAMPLE_TYPES, TEST_CATEGORIES } from '#convex/lib/constants.ts';
-	import { naira } from '#lib/utils/format.ts';
 	import { refRangeText } from '#convex/lib/pricing.ts';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import SearchInput from '#lib/components/ui/SearchInput.svelte';
@@ -15,6 +14,7 @@
 	import Field from '#lib/components/ui/Field.svelte';
 	import Loading from '#lib/components/ui/Loading.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
+	import Price from '#lib/components/ui/Price.svelte';
 
 	type Param = Doc<'tests'>['parameters'][number];
 	type Form = { id?: Id<'tests'>; code: string; name: string; category: string; department: string; sampleType: string; container: string; price: string; turnaroundHours: string; description: string; preparation: string; reportStyle: 'parameters' | 'narrative'; parameters: (Param & { optionsText?: string })[]; active: boolean };
@@ -91,7 +91,7 @@
 <svelte:head><title>Test catalog · GBridge Lab</title></svelte:head>
 
 <PageHeader eyebrow="Configuration" title="Test catalog" subtitle="The exclusive list of tests, prices, sample types and result parameters used across every dropdown.">
-	{#snippet actions()}{#if canEdit}<button class="btn btn-primary" onclick={() => edit()}><Plus size={16} /> Add test</button>{/if}{/snippet}
+	{#snippet actions()}{#if canEdit}<a class="btn btn-outline" href="/admin/pricing">💰 Prices & discounts</a><button class="btn btn-primary" onclick={() => edit()}><Plus size={16} /> Add test</button>{/if}{/snippet}
 </PageHeader>
 
 <div class="card">
@@ -118,7 +118,7 @@
 							<td class="text-slate-600">{t.category}</td>
 							<td class="text-slate-600">{t.sampleType}</td>
 							<td class="text-right text-slate-600">{t.turnaroundHours}h</td>
-							<td class="text-right font-semibold">{naira(t.price, 0)}</td>
+							<td class="text-right"><Price test={t} /></td>
 							<td class="text-slate-500">{t.reportStyle === 'narrative' ? 'Narrative' : t.parameters.length}</td>
 							<td><Badge tone={t.active ? 'emerald' : 'slate'} dot>{t.active ? 'Active' : 'Inactive'}</Badge></td>
 							{#if canEdit}

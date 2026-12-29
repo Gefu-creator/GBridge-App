@@ -9,6 +9,7 @@
  */
 
 import type * as admin from "../admin.js";
+import type * as appointments from "../appointments.js";
 import type * as auth from "../auth.js";
 import type * as billing from "../billing.js";
 import type * as catalog from "../catalog.js";
@@ -51,6 +52,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   admin: typeof admin;
+  appointments: typeof appointments;
   auth: typeof auth;
   billing: typeof billing;
   catalog: typeof catalog;

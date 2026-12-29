@@ -316,6 +316,12 @@ export default defineSchema({
 		sampleType: v.string(),
 		container: v.optional(v.string()),
 		price: v.number(),
+		/** A public discount on this test, set from the Admin console. `price` stays the list price. */
+		discountType: v.optional(discountTypeV),
+		discountValue: v.optional(v.number()),
+		/** Last day (YYYY-MM-DD) the discount applies; open-ended when absent. */
+		discountUntil: v.optional(v.string()),
+		discountLabel: v.optional(v.string()),
 		turnaroundHours: v.number(),
 		description: v.optional(v.string()),
 		preparation: v.optional(v.string()),
@@ -325,6 +331,25 @@ export default defineSchema({
 	})
 		.index('by_code', ['code'])
 		.index('by_category', ['category']),
+
+	/** Visits to the diagnostic centre. One side proposes a time, the other approves it. */
+	labAppointments: defineTable({
+		appointmentNo: v.string(),
+		patientId: v.id('patients'),
+		testIds: v.array(v.id('tests')),
+		type: v.union(v.literal('sample_collection'), v.literal('imaging'), v.literal('consultation'), v.literal('result_review')),
+		scheduledAt: v.number(),
+		notes: v.optional(v.string()),
+		status: v.union(v.literal('requested'), v.literal('confirmed'), v.literal('completed'), v.literal('cancelled'), v.literal('no_show')),
+		/** Who proposed the current time; approval belongs to the other side. */
+		proposedBy: v.union(v.literal('patient'), v.literal('lab')),
+		cancelReason: v.optional(v.string()),
+		history: v.array(v.object({ at: v.number(), by: v.string(), action: v.string(), note: v.optional(v.string()) })),
+		createdBy: v.id('users')
+	})
+		.index('by_scheduled', ['scheduledAt'])
+		.index('by_patient', ['patientId', 'scheduledAt'])
+		.index('by_status', ['status', 'scheduledAt']),
 
 	discountRules: defineTable({
 		clinicId: v.id('clinics'),

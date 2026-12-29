@@ -127,7 +127,7 @@ ${c.lines.map((l) => `<tr><td>${esc(l.description)}</td><td>${esc(l.category)}</
 							<td><a class="mono text-xs font-semibold text-brand-600" href="/hospital/billing?bill={b._id}">{b.billNo}</a><p class="text-[11px] text-slate-500">{dateTime(b._creationTime)}</p></td>
 							<td><p class="font-semibold">{b.patientName}</p><p class="mono text-[11px] text-slate-500">{b.enroleeNo}</p></td>
 							<td class="text-sm">{b.hmoName}</td>
-							<td class="text-right font-semibold text-violet-700">{naira(b.coveredTotal, 0)}</td>
+							<td class="text-right font-semibold text-green-700">{naira(b.coveredTotal, 0)}</td>
 							<td class="text-sm">{b.admissionId ? 'Admission' : b.visitId ? 'OPD visit' : 'Services'}{#if b.stillAdmitted}<p class="text-[11px] text-amber-600">Still admitted</p>{:else if b.stillInVisit}<p class="text-[11px] text-amber-600">Visit in progress</p>{/if}</td>
 							<td class="text-right">{#if canAct}<button class="btn btn-outline btn-sm" disabled={busy || b.stillAdmitted || b.stillInVisit} onclick={() => createClaim(b._id)}><FilePlus2 size={14} /> Create claim</button>{/if}</td>
 						</tr>

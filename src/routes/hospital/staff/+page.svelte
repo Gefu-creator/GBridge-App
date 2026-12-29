@@ -84,7 +84,7 @@
 
 <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 	<StatCard label="Doctors" value={count('doctor')} icon={Users} tone="brand" />
-	<StatCard label="Nurses" value={count('nurse')} icon={Users} tone="violet" />
+	<StatCard label="Nurses" value={count('nurse')} icon={Users} tone="green" />
 	<StatCard label="Pharmacists" value={count('pharmacist')} icon={Users} tone="emerald" />
 	<StatCard label="On duty now" value={(q.data ?? []).filter((u) => u.onDuty).length} icon={Users} tone="amber" href="/hospital/shifts" />
 </div>

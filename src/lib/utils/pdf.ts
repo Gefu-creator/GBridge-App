@@ -232,7 +232,7 @@ export function invoicePdf(inv: InvoiceData, payUrl?: string) {
 	autoTable(doc, {
 		startY: y,
 		margin: { left: 14, right: 14 },
-		head: [['Code', 'Test', 'Price', 'Partner discount', 'Amount']],
+		head: [['Code', 'Test', 'Price', 'Discount', 'Amount']],
 		body: inv.items.map((i) => [i.code, clean(i.name), ngn(i.price), i.discountAmount ? `- ${ngn(i.discountAmount)}` : '-', ngn(i.net)]),
 		styles: { fontSize: 9, cellPadding: 2.2 },
 		headStyles: { fillColor: [13, 33, 82] },

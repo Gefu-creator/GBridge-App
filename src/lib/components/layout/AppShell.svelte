@@ -20,6 +20,7 @@
 	import { ui } from '#lib/stores/ui.svelte.ts';
 	import { provideViewer } from '#lib/viewer.svelte.ts';
 	import { homeFor, type NavItem } from '#lib/nav.ts';
+	import { NAV_EMOJI } from '#lib/emoji.ts';
 	import { ROLES, type Role } from '#convex/lib/constants.ts';
 	import { ago } from '#lib/utils/format.ts';
 	import Logo from './Logo.svelte';
@@ -44,7 +45,13 @@
 	// Counts wait until the account is allowed in, so a blocked one asks for nothing.
 	const labCounts = useQuery(api.orders.counts, () => (ok && (portal === 'lab' || portal === 'clinic') ? withToken() : 'skip'));
 	const hospCounts = useQuery(api.hospital.common.counts, () => (ok && portal === 'hospital' ? withToken() : 'skip'));
-	const counts = $derived({ data: (portal === 'hospital' ? hospCounts.data : labCounts.data) as Record<string, number> | undefined });
+	const appts = useQuery(api.appointments.pending, () => (ok && (portal === 'lab' || portal === 'patient') ? withToken() : 'skip'));
+	const counts = $derived({
+		data: {
+			...((portal === 'hospital' ? hospCounts.data : labCounts.data) as Record<string, number> | undefined),
+			appointments: appts.data ?? 0
+		} as Record<string, number>
+	});
 
 	$effect(() => {
 		if (!session.token) {
@@ -71,7 +78,7 @@
 			if (item.children?.some((c) => isActive(c.href))) open[item.label] = true;
 	});
 
-	const title = $derived.by(() => {
+	const title: string = $derived.by(() => {
 		for (const item of nav) {
 			for (const c of item.children ?? []) if (isActive(c.href)) return item.label;
 			if (item.href && isActive(item.href)) return item.label;
@@ -127,11 +134,11 @@
 			{#if item.children}
 				{const activeGroup = $derived(item.children.some((c) => isActive(c.href)))}
 				<button
-					class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {activeGroup ? 'bg-brand-500 text-white shadow-lg shadow-brand-900/30' : 'text-white/80 hover:bg-white/10 hover:text-white'}"
+					class="nav-link flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition {activeGroup ? 'nav-active' : 'text-white/80 hover:bg-white/10 hover:text-white'}"
 					onclick={() => (compact ? goto(item.children![0].href) : (open[item.label] = !open[item.label]))}
 					title={item.label}
 				>
-					<Icon size={18} class="shrink-0" />
+					{#if NAV_EMOJI[item.label]}<span class="nav-emoji" aria-hidden="true">{NAV_EMOJI[item.label]}</span>{:else}<Icon size={18} class="shrink-0" />{/if}
 					{#if !compact}
 						<span class="flex-1 text-left">{item.label}</span>
 						{#if badge}<span class="rounded-full bg-coral-500 px-1.5 text-[10px] font-bold text-white">{badge}</span>{/if}
@@ -152,9 +159,9 @@
 				<a
 					href={item.href}
 					title={item.label}
-					class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {isActive(item.href!) ? 'bg-brand-500 text-white shadow-lg shadow-brand-900/30' : 'text-white/80 hover:bg-white/10 hover:text-white'}"
+					class="nav-link flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition {isActive(item.href!) ? 'nav-active' : 'text-white/80 hover:bg-white/10 hover:text-white'}"
 				>
-					<Icon size={18} class="shrink-0" />
+					{#if NAV_EMOJI[item.label]}<span class="nav-emoji" aria-hidden="true">{NAV_EMOJI[item.label]}</span>{:else}<Icon size={18} class="shrink-0" />{/if}
 					{#if !compact}
 						<span class="flex-1">{item.label}</span>
 						{#if badge}<span class="rounded-full bg-coral-500 px-1.5 text-[10px] font-bold text-white">{badge}</span>{/if}
@@ -177,7 +184,7 @@
 {#if !ok}
 	<div class="grid min-h-screen place-items-center bg-slate-50"><Loading label="Securing your session…" /></div>
 {:else}
-	<div class="flex min-h-screen gap-3 bg-[#eef3f8] p-0 lg:p-3">
+	<div class="bg-app flex min-h-screen gap-3 p-0 lg:p-3">
 		<!-- Desktop sidebar -->
 		<aside class="gradient-navy sticky top-3 hidden h-[calc(100vh-1.5rem)] shrink-0 flex-col rounded-3xl shadow-xl transition-all duration-300 lg:flex {ui.collapsed ? 'w-[84px]' : 'w-[260px]'}">
 			<button
@@ -200,10 +207,10 @@
 			</div>
 		{/if}
 
-		<main class="flex min-w-0 flex-1 flex-col bg-white lg:rounded-3xl lg:shadow-sm">
+		<main class="bg-panel flex min-w-0 flex-1 flex-col lg:rounded-3xl lg:shadow-sm">
 			<header class="sticky top-0 z-30 flex items-center gap-3 border-b border-slate-100 bg-white/85 px-4 py-3.5 backdrop-blur sm:px-6 lg:rounded-t-3xl">
 				<button class="rounded-xl p-2 text-slate-600 hover:bg-slate-100 lg:hidden" onclick={() => (ui.mobileNav = true)} aria-label="Open menu"><Menu size={20} /></button>
-				<h2 class="truncate text-lg font-extrabold text-slate-900">{title}</h2>
+				<h2 class="flex min-w-0 items-center gap-2 truncate text-lg font-extrabold text-slate-900">{#if NAV_EMOJI[title]}<span aria-hidden="true">{NAV_EMOJI[title]}</span>{/if}<span class="truncate">{title}</span></h2>
 				<div class="ml-auto flex items-center gap-3">
 					<ThemeToggle class="border-slate-200 text-slate-600 hover:border-brand-300 hover:text-brand-600" />
 					<div class="relative">

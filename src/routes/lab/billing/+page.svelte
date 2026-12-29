@@ -21,7 +21,7 @@
 		outstanding: rows.filter((r) => r.status !== 'void').reduce((s, r) => s + (r.total - r.amountPaid), 0),
 		discount: rows.reduce((s, r) => s + r.discount, 0)
 	});
-	const chanTone: Record<string, string> = { in_app: 'violet', payment_link: 'sky', front_desk: 'amber' };
+	const chanTone: Record<string, string> = { in_app: 'green', payment_link: 'sky', front_desk: 'amber' };
 </script>
 
 <svelte:head><title>Billing & payments · GBridge Lab</title></svelte:head>
@@ -32,7 +32,7 @@
 	<StatCard label="Total invoiced" value={naira(totals.billed, 0)} icon={Receipt} tone="brand" />
 	<StatCard label="Collected" value={naira(totals.paid, 0)} icon={Wallet} tone="emerald" />
 	<StatCard label="Outstanding" value={naira(totals.outstanding, 0)} icon={CreditCard} tone="rose" />
-	<StatCard label="Partner discounts" value={naira(totals.discount, 0)} icon={TrendingUp} tone="violet" />
+	<StatCard label="Discounts given" value={naira(totals.discount, 0)} icon={TrendingUp} tone="green" />
 </div>
 
 <div class="mb-5"><Tabs bind:value={tab} tabs={[{ id: 'invoices', label: 'Invoices', count: rows.length }, { id: 'payments', label: 'Payments', count: pay.data?.length ?? 0 }]} /></div>

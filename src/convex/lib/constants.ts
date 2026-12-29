@@ -41,6 +41,23 @@ export const CLINIC_ROLES: Role[] = ['clinic_admin', 'clinic_staff'];
 export const HOSPITAL_ROLES: Role[] = ['hospital_admin', 'doctor', 'nurse', 'pharmacist', 'nhis_officer', 'records_officer'];
 export const CERTIFIER_ROLES: Role[] = ['super_admin', 'lab_admin', 'lab_scientist', 'pathologist', 'radiologist'];
 export const ADMIN_ROLES: Role[] = ['super_admin', 'lab_admin'];
+/** Lab staff who can book, approve and close appointments at the diagnostic centre. */
+export const LAB_BOOKING_ROLES: Role[] = ['super_admin', 'lab_admin', 'receptionist', 'lab_scientist', 'pathologist', 'radiologist'];
+
+export const LAB_VISIT_TYPES = {
+	sample_collection: { label: 'Sample collection', emoji: '🩸' },
+	imaging: { label: 'Scan / imaging', emoji: '🩻' },
+	consultation: { label: 'Pathologist consultation', emoji: '👩‍⚕️' },
+	result_review: { label: 'Result review', emoji: '📄' }
+} as const;
+
+export const LAB_APPOINTMENT_STATUS = {
+	requested: { label: 'Awaiting approval', tone: 'amber', emoji: '⏳' },
+	confirmed: { label: 'Confirmed', tone: 'emerald', emoji: '✅' },
+	completed: { label: 'Completed', tone: 'teal', emoji: '🎉' },
+	cancelled: { label: 'Cancelled', tone: 'rose', emoji: '✖️' },
+	no_show: { label: 'Missed', tone: 'slate', emoji: '🚫' }
+} as const;
 /**
  * Roles that must use two-step sign-in (unless a super admin turns the rule
  * off): administrators, anyone who certifies results, the Medical Director and
@@ -51,8 +68,8 @@ export const TWO_FACTOR_ROLES: Role[] = ['super_admin', 'lab_admin', 'lab_scient
 export const ORDER_STATUS = {
 	requested: { label: 'Requested', tone: 'amber' },
 	confirmed: { label: 'Confirmed', tone: 'sky' },
-	sample_collected: { label: 'Sample Collected', tone: 'indigo' },
-	processing: { label: 'Processing', tone: 'violet' },
+	sample_collected: { label: 'Sample Collected', tone: 'cyan' },
+	processing: { label: 'Processing', tone: 'green' },
 	awaiting_certification: { label: 'Awaiting Certification', tone: 'orange' },
 	certified: { label: 'Certified', tone: 'teal' },
 	delivered: { label: 'Delivered', tone: 'emerald' },
@@ -76,7 +93,7 @@ export const PAYMENT_STATUS = {
 	paid: { label: 'Paid', tone: 'emerald' },
 	waived: { label: 'Waived', tone: 'slate' },
 	billed_to_clinic: { label: 'Billed to Clinic', tone: 'sky' },
-	hospital_bill: { label: 'On Hospital Bill', tone: 'violet' }
+	hospital_bill: { label: 'On Hospital Bill', tone: 'green' }
 } as const;
 
 export const SOURCES = {

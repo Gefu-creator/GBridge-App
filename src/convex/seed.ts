@@ -204,7 +204,7 @@ export const demo = mutation({
 			const clinicId = patient.clinicId;
 			const rules = clinicId ? await ctx.db.query('discountRules').withIndex('by_clinic', (q) => q.eq('clinicId', clinicId)).collect() : [];
 			const picked = s.codes.map(T);
-			const q = quote(picked.map((t) => ({ testId: t._id, code: t.code, name: t.name, category: t.category, price: t.price })), rules.map((r) => ({ ...r, testId: r.testId as string | undefined })));
+			const q = quote(picked.map((t) => ({ ...t, testId: t._id })), rules.map((r) => ({ ...r, testId: r.testId as string | undefined })));
 			const practitioner = clinicId
 				? await ctx.db.query('practitioners').withIndex('by_clinic', (qq) => qq.eq('clinicId', clinicId)).first()
 				: null;

@@ -55,7 +55,7 @@
 	<StatCard label="Occupied" value={`${n('occupied')} / ${beds.length}`} icon={BedDouble} tone="brand" />
 	<StatCard label="Available" value={n('available')} icon={Sparkles} tone="emerald" />
 	<StatCard label="Being cleaned" value={n('cleaning')} icon={Sparkles} tone="amber" />
-	<StatCard label="Under maintenance" value={n('maintenance')} icon={Wrench} tone="violet" />
+	<StatCard label="Under maintenance" value={n('maintenance')} icon={Wrench} tone="green" />
 </div>
 
 {#if q.isLoading}<Loading rows={6} />{:else}

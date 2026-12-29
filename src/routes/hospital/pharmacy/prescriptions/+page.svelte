@@ -83,7 +83,7 @@
 
 <div class="mb-6 grid gap-4 sm:grid-cols-3">
 	<StatCard label="Waiting to dispense" value={c('pending')} icon={Pill} tone="amber" />
-	<StatCard label="Partially dispensed" value={c('partially_dispensed')} icon={Pill} tone="violet" />
+	<StatCard label="Partially dispensed" value={c('partially_dispensed')} icon={Pill} tone="green" />
 	<StatCard label="Dispensed" value={c('dispensed')} icon={Pill} tone="emerald" />
 </div>
 

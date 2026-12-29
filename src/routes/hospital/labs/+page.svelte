@@ -64,7 +64,7 @@
 							<td><div class="flex items-center gap-3"><Avatar name={o.patientName} size="sm" /><div><p class="font-semibold">{o.patientName}</p><p class="text-[11px] text-slate-500">{o.patientNo}{o.patientEmail ? ` · ${o.patientEmail}` : ''}</p></div></div></td>
 							<td class="max-w-64 text-sm">{o.items.map((i) => i.name).join(', ')}</td>
 							<td><Badge tone={done(o.status) ? 'emerald' : ORDER_STATUS[o.status].tone} dot>{done(o.status) ? 'Completed' : ORDER_STATUS[o.status].label}</Badge></td>
-							<td><Badge tone="violet">On hospital bill</Badge></td>
+							<td><Badge tone="green">On hospital bill</Badge></td>
 							<td class="text-sm">{o.practitioner?.fullName ?? o.createdByName}{#if o.practitioner?.role === 'Visiting Doctor'}<p class="text-[11px] text-slate-400">Visiting</p>{/if}</td>
 							<td class="text-sm text-slate-500">{date(o._creationTime)}</td>
 						</tr>

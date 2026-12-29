@@ -111,7 +111,7 @@
 <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 	<StatCard label="Checked in today" value={rows.length} icon={Users} tone="brand" />
 	<StatCard label="Waiting / triaged" value={count('waiting') + count('triaged')} icon={Clock} tone="amber" />
-	<StatCard label="With a doctor" value={count('in_consultation') + count('awaiting_results')} icon={Stethoscope} tone="violet" />
+	<StatCard label="With a doctor" value={count('in_consultation') + count('awaiting_results')} icon={Stethoscope} tone="green" />
 	<StatCard label="Emergencies" value={rows.filter((r) => r.triageLevel === 'red').length} icon={Siren} tone="rose" />
 </div>
 

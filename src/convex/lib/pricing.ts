@@ -2,11 +2,12 @@
  * GBridge discount engine — pure functions shared by Convex and the UI so
  * the clinic sees exactly the same quote the lab will invoice.
  *
- * Precedence for each test (most specific wins):
- *   1. manual override set by GBridge at confirmation
- *   2. clinic rule scoped to that specific test
- *   3. clinic rule scoped to the test's category
- *   4. clinic rule scoped to "all tests"
+ * Each test has a list price and, optionally, a catalogue discount that
+ * applies to everyone. For each test:
+ *   1. a manual override set by GBridge at confirmation replaces everything;
+ *   2. otherwise the clinic's most specific partner rule (test, then
+ *      category, then "all tests") is compared with the catalogue discount,
+ *      and whichever takes more off wins. They never stack.
  * Then an order-level ("combined tests") rule is applied on the
  * subtotal after item discounts, if its minimum thresholds are met.
  */
@@ -27,7 +28,14 @@ export interface PricingRule {
 	active: boolean;
 }
 
-export interface PricingTest {
+export interface CatalogDiscount {
+	discountType?: DiscountType;
+	discountValue?: number;
+	discountUntil?: string;
+	discountLabel?: string;
+}
+
+export interface PricingTest extends CatalogDiscount {
 	testId: string;
 	code: string;
 	name: string;
@@ -40,7 +48,7 @@ export interface ItemOverride {
 	value: number;
 }
 
-export interface QuoteItem extends PricingTest {
+export interface QuoteItem extends Omit<PricingTest, keyof CatalogDiscount> {
 	discountType?: DiscountType;
 	discountValue?: number;
 	discountAmount: number;
@@ -80,6 +88,17 @@ export function describeRule(rule: Pick<PricingRule, 'type' | 'value'>): string 
 		: `₦${rule.value.toLocaleString('en-NG')} off`;
 }
 
+export const todayISO = () => new Date().toISOString().slice(0, 10);
+
+/** What a catalogue test costs today: list price, amount off and what is payable. */
+export function testPrice(test: { price: number } & CatalogDiscount, today: string = todayISO()) {
+	const { price, discountType, discountValue, discountUntil, discountLabel } = test;
+	const live = !!discountType && !!discountValue && (!discountUntil || discountUntil >= today);
+	const off = live ? computeDiscount(price, discountType, discountValue) : 0;
+	const badge = off ? describeRule({ type: discountType!, value: discountValue! }) : undefined;
+	return { price, off, net: round2(price - off), badge, label: off ? discountLabel || 'GBridge offer' : undefined };
+}
+
 export function quote(
 	tests: PricingTest[],
 	rules: PricingRule[] = [],
@@ -87,7 +106,7 @@ export function quote(
 		items?: Record<string, ItemOverride | undefined>;
 		order?: ItemOverride | null;
 	} = {},
-	today: string = new Date().toISOString().slice(0, 10)
+	today: string = todayISO()
 ): Quote {
 	const live = rules.filter((r) => isLive(r, today));
 	const items: QuoteItem[] = tests.map((t) => {
@@ -113,9 +132,18 @@ export function quote(
 								: 'Partner rate (all tests)')
 				};
 		}
-		const discountAmount = rule ? computeDiscount(t.price, rule.type, rule.value) : 0;
+		let discountAmount = rule ? computeDiscount(t.price, rule.type, rule.value) : 0;
+		const offer = testPrice(t, today);
+		if (!(manual && manual.value > 0) && offer.off > discountAmount) {
+			rule = { type: t.discountType!, value: t.discountValue!, source: offer.label! };
+			discountAmount = offer.off;
+		}
 		return {
-			...t,
+			testId: t.testId,
+			code: t.code,
+			name: t.name,
+			category: t.category,
+			price: t.price,
 			discountType: rule?.type,
 			discountValue: rule?.value,
 			discountSource: rule?.source,

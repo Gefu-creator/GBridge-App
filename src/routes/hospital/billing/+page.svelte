@@ -102,7 +102,7 @@
 <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 	<StatCard label="Outstanding from patients" value={naira(totalOwed, 0)} icon={Wallet} tone="rose" />
 	<StatCard label="Collected" value={naira(collected, 0)} icon={Receipt} tone="emerald" />
-	<StatCard label="Billed to insurers" value={naira(insurer, 0)} icon={ShieldCheck} tone="violet" href="/hospital/nhis/claims" />
+	<StatCard label="Billed to insurers" value={naira(insurer, 0)} icon={ShieldCheck} tone="green" href="/hospital/nhis/claims" />
 	<StatCard label="Open bills" value={live.filter((b) => b.status !== 'paid').length} icon={Receipt} tone="amber" />
 </div>
 
@@ -126,7 +126,7 @@
 							<td class="text-sm">{b.admissionId ? 'Admission' : b.visitId ? 'OPD visit' : 'Walk-in services'}<p class="text-[11px] text-slate-400">{b.lines.length} line(s)</p></td>
 							<td class="text-sm">{PAYERS[b.payer]}</td>
 							<td class="text-right font-semibold">{naira(b.subtotal, 0)}</td>
-							<td class="text-right text-violet-700">{b.coveredTotal ? naira(b.coveredTotal, 0) : '—'}</td>
+							<td class="text-right text-green-700">{b.coveredTotal ? naira(b.coveredTotal, 0) : '—'}</td>
 							<td class={['text-right font-semibold', toRefund(b) > 0 ? 'text-amber-600' : owing(b) > 0 ? 'text-rose-600' : 'text-emerald-600']}>{toRefund(b) > 0 ? `Refund ${naira(toRefund(b), 0)}` : naira(owing(b), 0)}</td>
 							<td><Badge tone={tone(BILL_STATUS, b.status)}>{label(BILL_STATUS, b.status)}</Badge></td>
 						</tr>

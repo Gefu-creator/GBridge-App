@@ -2,7 +2,7 @@
 	import { Check, ChevronDown, Search, X } from '@lucide/svelte';
 	import { fly } from 'svelte/transition';
 	import type { Doc } from '#lib/convex.ts';
-	import { naira } from '#lib/utils/format.ts';
+	import Price from '../ui/Price.svelte';
 
 	/**
 	 * The single, exclusive test selector used everywhere in the software
@@ -78,7 +78,7 @@
 								<span class="block truncate text-sm text-slate-700">{t.name}</span>
 								<span class="block text-[11px] text-slate-400">{t.code} · {t.sampleType} · {t.turnaroundHours < 24 ? `${t.turnaroundHours}h` : `${Math.round(t.turnaroundHours / 24)}d`} TAT</span>
 							</span>
-							<span class="text-xs font-semibold text-slate-600">{naira(t.price, 0)}</span>
+							<Price test={t} />
 						</button>
 					{/each}
 				{:else}

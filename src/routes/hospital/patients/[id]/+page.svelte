@@ -81,7 +81,7 @@
 		{:else if tab === 'admissions'}
 			{#each d.admissions as a (a._id)}
 				<a href="/hospital/ipd/{a._id}" class="flex items-center gap-4 border-b border-slate-100 p-4 last:border-0 hover:bg-slate-50">
-					<BedDouble size={18} class="text-violet-500" />
+					<BedDouble size={18} class="text-green-500" />
 					<div class="flex-1"><p class="text-sm font-semibold">{a.reason}</p><p class="text-xs text-slate-500">{a.admissionNo} · {a.wardName} · {dateTime(a.admittedAt)}{a.dischargedAt ? ` → ${dateTime(a.dischargedAt)}` : ''}</p></div>
 					<Badge tone={tone(ADMISSION_STATUS, a.status)}>{label(ADMISSION_STATUS, a.status)}</Badge>
 				</a>
@@ -89,7 +89,7 @@
 		{:else if tab === 'rx'}
 			{#each d.prescriptions as r (r._id)}
 				<a href="/hospital/pharmacy/prescriptions?rx={r._id}" class="flex items-center gap-4 border-b border-slate-100 p-4 last:border-0 hover:bg-slate-50">
-					<Pill size={18} class="text-violet-500" />
+					<Pill size={18} class="text-green-500" />
 					<div class="flex-1"><p class="text-sm font-semibold">{r.items.map((i) => `${i.name} ${i.dosage} ${i.frequency.toUpperCase()} × ${i.days}d`).join(' · ')}</p><p class="text-xs text-slate-500">{r.rxNo} · {r.prescriberName} · {dateTime(r._creationTime)}</p></div>
 					<Badge tone={tone(RX_STATUS, r.status)}>{label(RX_STATUS, r.status)}</Badge>
 				</a>

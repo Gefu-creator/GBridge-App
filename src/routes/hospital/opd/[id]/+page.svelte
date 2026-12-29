@@ -143,7 +143,7 @@
 
 			<section class="card">
 				<div class="flex items-center justify-between px-5 pt-5">
-					<p class="section-title flex items-center gap-2"><Pill size={18} class="text-violet-600" /> Prescriptions</p>
+					<p class="section-title flex items-center gap-2"><Pill size={18} class="text-green-600" /> Prescriptions</p>
 					{#if open && isDoctor}<button class="btn btn-outline btn-sm" onclick={() => (rxOpen = true)}>New prescription</button>{/if}
 				</div>
 				<div class="p-5 pt-3">

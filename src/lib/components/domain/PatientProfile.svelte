@@ -149,7 +149,7 @@
 					{:else if tab === 'billing'}
 						{#each q.data!.invoices as inv (inv._id)}
 							<div class="mb-3 flex flex-wrap items-center gap-4 rounded-2xl border border-slate-200 p-4">
-								<span class="grid size-10 place-items-center rounded-xl bg-violet-50 text-violet-600"><Receipt size={18} /></span>
+								<span class="grid size-10 place-items-center rounded-xl bg-green-50 text-green-600"><Receipt size={18} /></span>
 								<div class="flex-1"><p class="font-semibold">{inv.invoiceNo}</p><p class="text-xs text-slate-500">Issued {date(inv._creationTime)} · due {date(inv.dueDate)}</p></div>
 								<div class="text-right"><p class="font-bold">{naira(inv.total)}</p><Badge tone={inv.status === 'paid' ? 'emerald' : inv.status === 'void' ? 'slate' : 'rose'}>{inv.status}</Badge></div>
 								{#if inv.status !== 'paid' && inv.status !== 'void' && inv.billTo === 'patient'}<a class="btn btn-solid btn-sm" href="/pay/{inv.payToken}?from=app">Pay</a>{/if}

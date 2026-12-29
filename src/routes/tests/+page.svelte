@@ -2,7 +2,7 @@
 	import { useQuery } from 'convex-svelte';
 	import { Clock, FlaskConical, Info } from '@lucide/svelte';
 	import { api } from '#lib/convex.ts';
-	import { naira } from '#lib/utils/format.ts';
+	import Price from '#lib/components/ui/Price.svelte';
 	import PublicShell from '#lib/components/landing/PublicShell.svelte';
 	import SearchInput from '#lib/components/ui/SearchInput.svelte';
 	import Loading from '#lib/components/ui/Loading.svelte';
@@ -27,7 +27,7 @@
 		<div class="mx-auto max-w-6xl">
 			<p class="text-sm font-semibold tracking-widest text-sky-300 uppercase">Test catalog</p>
 			<h1 class="mt-2 text-4xl font-extrabold md:text-5xl">Transparent prices. Certified results.</h1>
-			<p class="mt-3 max-w-2xl text-white/70">Standard walk-in prices in Naira. Partner clinics receive negotiated discounts that are applied automatically on every referral.</p>
+			<p class="mt-3 max-w-2xl text-white/70">Standard walk-in prices in Naira, with current offers shown. Partner clinics receive negotiated discounts that are applied automatically on every referral.</p>
 		</div>
 	</section>
 	<section class="mx-auto -mt-8 max-w-6xl px-6 pb-20">
@@ -52,7 +52,7 @@
 									<p class="mono text-[11px] font-bold text-brand-600">{t.code}</p>
 									<h3 class="mt-1 font-bold text-slate-900">{t.name}</h3>
 								</div>
-								<p class="text-lg font-extrabold whitespace-nowrap text-slate-900">{naira(t.price)}</p>
+								<Price test={t} size="md" decimals={2} />
 							</div>
 							{#if t.description}<p class="mt-2 line-clamp-2 text-sm text-slate-500">{t.description}</p>{/if}
 							<div class="mt-4 flex flex-wrap gap-2 text-[11px] font-semibold">

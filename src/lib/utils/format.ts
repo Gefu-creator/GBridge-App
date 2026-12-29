@@ -54,8 +54,8 @@ export const payTone = (s: string) => PAYMENT_STATUS[s as keyof typeof PAYMENT_S
 export const TONES: Record<string, string> = {
 	amber: 'bg-amber-50 text-amber-700 ring-amber-200',
 	sky: 'bg-sky-50 text-sky-700 ring-sky-200',
-	indigo: 'bg-indigo-50 text-indigo-700 ring-indigo-200',
-	violet: 'bg-violet-50 text-violet-700 ring-violet-200',
+	cyan: 'bg-cyan-50 text-cyan-700 ring-cyan-200',
+	green: 'bg-green-50 text-green-700 ring-green-200',
 	orange: 'bg-orange-50 text-orange-700 ring-orange-200',
 	teal: 'bg-teal-50 text-teal-700 ring-teal-200',
 	emerald: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
@@ -64,10 +64,13 @@ export const TONES: Record<string, string> = {
 	brand: 'bg-brand-50 text-brand-700 ring-brand-200'
 };
 
-const AVATAR = ['bg-orange-500', 'bg-brand-500', 'bg-violet-500', 'bg-emerald-500', 'bg-rose-500', 'bg-indigo-500', 'bg-teal-500', 'bg-amber-500'];
+const AVATAR = ['bg-orange-500', 'bg-brand-500', 'bg-green-500', 'bg-emerald-500', 'bg-rose-500', 'bg-cyan-500', 'bg-teal-500', 'bg-amber-500'];
 export const avatarColor = (s: string) => AVATAR[[...s].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR.length];
 
 export const todayISO = () => new Date().toISOString().slice(0, 10);
+
+/** A timestamp as the value of a `datetime-local` input, in the viewer's own time. */
+export const toLocalInput = (t: number) => new Date(t - new Date(t).getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
 export function waLink(phone: string, text: string) {
 	let d = phone.replace(/[^\d]/g, '');

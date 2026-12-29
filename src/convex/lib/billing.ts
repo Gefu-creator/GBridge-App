@@ -91,7 +91,7 @@ export async function sendInvoiceNotices(ctx: MutationCtx, order: Doc<'orders'>,
 			channel: 'email',
 			to: clinic.email,
 			subject: `Request ${order.orderNo} confirmed for ${fullName(patient)}`,
-			body: `GBridge confirmed the request for ${fullName(patient)}.\nGross: ${naira(order.subtotal)} · Partner discount: ${naira(savings)} · Payable: ${naira(order.total)}.`,
+			body: `GBridge confirmed the request for ${fullName(patient)}.\nGross: ${naira(order.subtotal)} · Discount: ${naira(savings)} · Payable: ${naira(order.total)}.`,
 			link: `${siteUrl()}/clinic/requests/${order._id}`,
 			kind: 'invoice',
 			orderId: order._id

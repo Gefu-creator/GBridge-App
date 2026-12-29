@@ -27,7 +27,7 @@
 	<div class="card p-5"><p class="text-xs text-slate-500">Invoiced</p><p class="text-xl font-extrabold">{naira(totals.billed)}</p></div>
 	<div class="card p-5"><p class="text-xs text-slate-500">Collected</p><p class="text-xl font-extrabold text-emerald-600">{naira(totals.paid)}</p></div>
 	<div class="card p-5"><p class="text-xs text-slate-500">Outstanding</p><p class="text-xl font-extrabold text-rose-600">{naira(totals.billed - totals.paid)}</p></div>
-	<div class="card p-5"><p class="text-xs text-slate-500">Partner discounts</p><p class="text-xl font-extrabold text-brand-600">{naira(totals.discount)}</p></div>
+	<div class="card p-5"><p class="text-xs text-slate-500">Discounts given</p><p class="text-xl font-extrabold text-brand-600">{naira(totals.discount)}</p></div>
 </div>
 
 <div class="card overflow-hidden">

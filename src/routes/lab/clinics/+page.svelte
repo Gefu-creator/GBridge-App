@@ -25,7 +25,7 @@
 	const all = $derived(q.data ?? []);
 	const rows = $derived(all.filter((c) => c.status === tab && (!term || `${c.name} ${c.code} ${c.state} ${c.email}`.toLowerCase().includes(term.toLowerCase()))));
 	const canAdmin = $derived(ADMIN_ROLES.includes(viewer()?.role));
-	const tierTone: Record<string, string> = { standard: 'slate', silver: 'sky', gold: 'amber', platinum: 'violet' };
+	const tierTone: Record<string, string> = { standard: 'slate', silver: 'sky', gold: 'amber', platinum: 'green' };
 
 	let reviewing = $state<(typeof all)[number] | null>(null);
 	let decision = $state({ adminName: '', adminEmail: '', reason: '' });

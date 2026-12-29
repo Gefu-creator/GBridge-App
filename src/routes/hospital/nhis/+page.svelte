@@ -29,7 +29,7 @@
 	<div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 		<StatCard label="Active enrolees" value={d.active} icon={Users} tone="brand" hint="{d.expiringSoon} expiring in 30 days · {d.insurers} insurers" href="/hospital/nhis/enrolees" />
 		<StatCard label="PA requests pending" value={d.paPending} icon={KeyRound} tone="amber" hint="{d.paApproved30} approved in 30 days" href="/hospital/nhis/preauth" />
-		<StatCard label="Claims receivable" value={naira(d.receivable, 0)} icon={HandCoins} tone="violet" hint="Paid this month {naira(d.paidThisMonth, 0)}" href="/hospital/nhis/claims" />
+		<StatCard label="Claims receivable" value={naira(d.receivable, 0)} icon={HandCoins} tone="green" hint="Paid this month {naira(d.paidThisMonth, 0)}" href="/hospital/nhis/claims" />
 		<StatCard label="Not yet claimed" value={naira(d.unclaimedValue, 0)} icon={AlertTriangle} tone="rose" hint="{d.unclaimed} insured bill(s) waiting" href="/hospital/nhis/claims?tab=unclaimed" />
 	</div>
 

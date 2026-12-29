@@ -138,5 +138,5 @@ export async function visit(
 	);
 }
 
-export const getDoc = <TName extends 'hospitalBills' | 'claims' | 'drugs' | 'prescriptions'>(t: T, id: Id<TName>) =>
+export const getDoc = <TName extends 'hospitalBills' | 'claims' | 'drugs' | 'prescriptions' | 'orders' | 'tests' | 'labAppointments'>(t: T, id: Id<TName>) =>
 	t.run((ctx) => ctx.db.get(id)) as Promise<Doc<TName>>;

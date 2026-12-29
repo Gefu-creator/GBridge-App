@@ -13,6 +13,7 @@
 	import StatusBadge from '#lib/components/ui/StatusBadge.svelte';
 	import Loading from '#lib/components/ui/Loading.svelte';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
+	import AppointmentsWidget from '#lib/components/appointments/AppointmentsWidget.svelte';
 
 	const viewer = useViewer();
 	const q = useQuery(api.dashboard.lab, () => withToken());
@@ -20,7 +21,10 @@
 	let metric = $state<'orders' | 'revenue'>('orders');
 	const series = $derived((d?.days ?? []).map((x) => ({ label: x.day.slice(8), value: metric === 'orders' ? x.orders : x.revenue })));
 	const pipeline = ['requested', 'confirmed', 'sample_collected', 'processing', 'awaiting_certification', 'certified', 'delivered'];
-	const pipeColors = ['#f59e0b', '#0ea5e9', '#6366f1', '#8b5cf6', '#f97316', '#10b981', '#14b8a6'];
+	const pipeColors = ['#f59e0b', '#0ea5e9', '#06b6d4', '#22c55e', '#f97316', '#10b981', '#14b8a6'];
+	// A source with no requests can arrive without a count; treat it as zero so the bars stay in proportion.
+	const sources = $derived(Object.entries(d?.sources ?? {}).map(([k, n]) => [k, Number(n) || 0] as const));
+	const sourceTotal = $derived(sources.reduce((a, [, n]) => a + n, 0) || 1);
 	const greeting = $derived(new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 17 ? 'Good afternoon' : 'Good evening');
 </script>
 
@@ -38,10 +42,12 @@
 {:else}
 	<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 		<StatCard label="Awaiting confirmation" value={d.kpis.awaitingConfirmation} icon={ClipboardList} tone="amber" hint="{d.kpis.ordersToday} new today" href="/lab/orders?status=requested" />
-		<StatCard label="In the lab" value={d.kpis.inLab} icon={FlaskConical} tone="violet" hint="Collected or processing" href="/lab/results" />
+		<StatCard label="In the lab" value={d.kpis.inLab} icon={FlaskConical} tone="green" hint="Collected or processing" href="/lab/results" />
 		<StatCard label="Awaiting certification" value={d.kpis.awaitingCertification} icon={ShieldCheck} tone="orange" hint="Needs a certifier" href="/lab/results?tab=certify" />
 		<StatCard label="Revenue this month" value={nairaShort(d.kpis.revenueMonth)} icon={Wallet} tone="emerald" hint="{naira(d.kpis.outstanding, 0)} outstanding" href="/lab/billing" />
 	</div>
+
+	<AppointmentsWidget side="lab" />
 
 	<div class="mt-6 grid gap-6 xl:grid-cols-3">
 		<div class="card card-pad xl:col-span-2">
@@ -71,8 +77,8 @@
 
 	<div class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 		<StatCard label="Active partner clinics" value={d.kpis.activeClinics} icon={Building} tone="brand" hint="{d.kpis.pendingApplications} pending applications" href="/lab/clinics" />
-		<StatCard label="Registered patients" value={d.kpis.patients} icon={Users} tone="violet" href="/lab/patients" />
-		<StatCard label="Partner discounts given" value={nairaShort(d.kpis.discountsGiven)} icon={BadgePercent} tone="rose" href="/lab/discounts" />
+		<StatCard label="Registered patients" value={d.kpis.patients} icon={Users} tone="green" href="/lab/patients" />
+		<StatCard label="Discounts given" value={nairaShort(d.kpis.discountsGiven)} icon={BadgePercent} tone="rose" href="/lab/discounts" />
 		<StatCard label="Completed reports" value={d.kpis.completed} icon={Activity} tone="emerald" hint="{d.kpis.activeTests} active tests in catalog" />
 	</div>
 
@@ -100,11 +106,10 @@
 			<div class="card card-pad">
 				<p class="section-title">Referral sources</p>
 				<div class="mt-4 space-y-3">
-					{#each Object.entries(d.sources) as [k, n] (k)}
-						{const total = $derived(Object.values(d.sources).reduce((a, b) => a + b, 0) || 1)}
+					{#each sources as [k, n] (k)}
 						<div>
 							<div class="flex justify-between text-sm"><span class="text-slate-600">{SOURCES[k as keyof typeof SOURCES]}</span><b>{n}</b></div>
-							<div class="mt-1 h-2 rounded-full bg-slate-100"><div class="gradient-brand h-2 rounded-full" style="width:{(n / total) * 100}%"></div></div>
+							<div class="mt-1 h-2 overflow-hidden rounded-full bg-slate-100"><div class="gradient-brand h-2 rounded-full transition-all duration-700" style:width="{(n / sourceTotal) * 100}%"></div></div>
 						</div>
 					{/each}
 				</div>

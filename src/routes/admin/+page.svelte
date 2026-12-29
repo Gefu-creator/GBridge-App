@@ -22,7 +22,7 @@
 {:else}
 	<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 		<StatCard label="User accounts" value={d.users} icon={Users} tone="brand" href="/admin/users" />
-		<StatCard label="Active sessions" value={d.activeSessions} icon={KeyRound} tone="violet" />
+		<StatCard label="Active sessions" value={d.activeSessions} icon={KeyRound} tone="green" />
 		<StatCard label="Suspended accounts" value={d.suspended} icon={UserX} tone="rose" href="/admin/users" />
 		<StatCard label="Messages failed" value={d.messages.failed ?? 0} icon={Activity} tone="amber" href="/lab/messages" hint="{(d.messages.sent ?? 0) + (d.messages.simulated ?? 0)} delivered/simulated" />
 	</div>

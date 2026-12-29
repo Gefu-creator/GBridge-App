@@ -43,10 +43,10 @@ export const VISIT_TYPES = { new: 'New visit', follow_up: 'Follow-up', emergency
 export const VISIT_STATUS = {
 	waiting: { label: 'Waiting', tone: 'amber' },
 	triaged: { label: 'Triaged', tone: 'sky' },
-	in_consultation: { label: 'In Consultation', tone: 'violet' },
+	in_consultation: { label: 'In Consultation', tone: 'green' },
 	awaiting_results: { label: 'Awaiting Results', tone: 'orange' },
 	completed: { label: 'Completed', tone: 'emerald' },
-	admitted: { label: 'Admitted', tone: 'indigo' },
+	admitted: { label: 'Admitted', tone: 'cyan' },
 	cancelled: { label: 'Cancelled', tone: 'slate' }
 } as const;
 export type VisitStatus = keyof typeof VISIT_STATUS;
@@ -63,7 +63,7 @@ export const APPOINTMENT_STATUS = {
 	completed: { label: 'Completed', tone: 'emerald' },
 	no_show: { label: 'No Show', tone: 'slate' },
 	cancelled: { label: 'Cancelled', tone: 'rose' },
-	rescheduled: { label: 'Rescheduled', tone: 'violet' }
+	rescheduled: { label: 'Rescheduled', tone: 'green' }
 } as const;
 export const APPOINTMENT_TYPES = ['OnSite', 'Telehealth', 'Follow-up', 'Antenatal', 'Procedure'];
 
@@ -85,9 +85,9 @@ export const BED_STATUS = {
 } as const;
 
 export const ADMISSION_STATUS = {
-	admitted: { label: 'Admitted', tone: 'indigo' },
+	admitted: { label: 'Admitted', tone: 'cyan' },
 	discharged: { label: 'Discharged', tone: 'emerald' },
-	referred: { label: 'Referred Out', tone: 'violet' },
+	referred: { label: 'Referred Out', tone: 'green' },
 	deceased: { label: 'Deceased', tone: 'slate' }
 } as const;
 export const DISCHARGE_TYPES = {
@@ -228,7 +228,7 @@ export const PA_STATUS = {
 export const CLAIM_STATUS = {
 	draft: { label: 'Draft', tone: 'slate' },
 	submitted: { label: 'Submitted', tone: 'sky' },
-	vetted: { label: 'Vetted', tone: 'violet' },
+	vetted: { label: 'Vetted', tone: 'green' },
 	queried: { label: 'Queried', tone: 'orange' },
 	approved: { label: 'Approved', tone: 'teal' },
 	part_paid: { label: 'Part Paid', tone: 'amber' },
@@ -264,8 +264,8 @@ export const TASK_STATUS = {
 export const SHIFT_TYPES = {
 	morning: { label: 'Morning', hours: '07:00 – 14:00', tone: 'amber' },
 	afternoon: { label: 'Afternoon', hours: '14:00 – 21:00', tone: 'sky' },
-	night: { label: 'Night', hours: '21:00 – 07:00', tone: 'indigo' },
-	on_call: { label: 'On call', hours: '24 hours', tone: 'violet' }
+	night: { label: 'Night', hours: '21:00 – 07:00', tone: 'cyan' },
+	on_call: { label: 'On call', hours: '24 hours', tone: 'green' }
 } as const;
 export const SHIFT_STATUS = {
 	scheduled: { label: 'Scheduled', tone: 'slate' },
