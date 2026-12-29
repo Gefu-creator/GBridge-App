@@ -5,7 +5,7 @@ import { CATALOG } from './lib/catalogSeed';
 import { createAccount } from './lib/accounts';
 import { quote } from './lib/pricing';
 import { applyPayment, createOrRefreshInvoice } from './lib/billing';
-import { ids, patientSearchText, randomCode } from './lib/server';
+import { ids, patientSearchText, randomCode, demoMode } from './lib/server';
 
 /**
  * Demo / first-run data. Only runs on an empty deployment.
@@ -26,7 +26,7 @@ export const status = query({
 	handler: async (ctx) => {
 		const anyUser = await ctx.db.query('users').first();
 		const anyTest = await ctx.db.query('tests').first();
-		return { hasUsers: !!anyUser, hasCatalog: !!anyTest };
+		return { hasUsers: !!anyUser, hasCatalog: !!anyTest, demoAllowed: demoMode() };
 	}
 });
 
@@ -69,6 +69,7 @@ function sampleValue(p: Doc<'tests'>['parameters'][number], abnormal: boolean): 
 export const demo = mutation({
 	args: {},
 	handler: async (ctx) => {
+		if (!demoMode()) throw new ConvexError('Demo data is turned off on this system.');
 		if (await ctx.db.query('users').first()) throw new ConvexError('Demo data can only be loaded into an empty system.');
 		await seedCatalog(ctx);
 		const tests = await ctx.db.query('tests').collect();

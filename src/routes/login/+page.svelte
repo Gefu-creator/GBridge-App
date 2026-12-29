@@ -165,7 +165,7 @@
 			{#if setup.data && !setup.data.hasUsers}
 				<a href="/setup" class="mt-6 block rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">This system has no accounts yet. <span class="font-semibold">Run first-time setup →</span></a>
 			{/if}
-			{#if dev && setup.data?.hasUsers}
+			{#if dev && setup.data?.hasUsers && setup.data.demoAllowed}
 				<div class="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white p-4">
 					<p class="mb-2 text-xs font-bold tracking-wider text-slate-500 uppercase">Demo accounts (development only)</p>
 					<div class="grid gap-1.5">

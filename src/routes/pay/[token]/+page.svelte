@@ -107,7 +107,9 @@
 					{#if inv.amountPaid}<div class="flex justify-between text-slate-500"><span>Paid</span><span>{naira(inv.amountPaid)}</span></div>{/if}
 				</div>
 				<div class="border-t border-slate-100 bg-slate-50 p-6">
-					{#if balance > 0 && inv.billTo !== 'clinic'}
+					{#if balance > 0 && inv.billTo !== 'clinic' && inv.gateway === 'none'}
+						<p class="flex items-center gap-2 text-sm text-slate-600"><CreditCard size={18} /> Online payment is not available yet. Please pay by bank transfer or at the front desk.</p>
+					{:else if balance > 0 && inv.billTo !== 'clinic'}
 						<button class="btn btn-primary w-full py-4 text-base" disabled={busy} onclick={pay}>
 							<Lock size={18} /> {busy ? 'Processing…' : `Pay ${naira(balance)} securely`}
 						</button>

@@ -6,6 +6,12 @@
 			"runtimeExecutable": "npx",
 			"runtimeArgs": ["vite", "dev", "--port", "5173", "--strictPort"],
 			"port": 5173
+		},
+		{
+			"name": "gbridge-web-live",
+			"runtimeExecutable": "npx",
+			"runtimeArgs": ["vite", "dev", "--mode", "production", "--port", "5180", "--strictPort"],
+			"port": 5180
 		}
 	]
 }

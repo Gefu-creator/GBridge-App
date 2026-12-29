@@ -11,6 +11,7 @@ Referral-first LIMS and electronic reporting for GBridge Diagnostic Centers, plu
 ```bash
 npm install
 npx convex dev          # terminal 1 — local Convex backend, writes .env.local
+npx convex env set DEMO_MODE true   # once, local only: allows demo data and test payments
 npm run dev             # terminal 2 — http://localhost:5173
 ```
 
@@ -49,7 +50,9 @@ It adds the hospital tariff, 6 wards with 36 beds, 22 pharmacy items (some low o
 | NHIS officer | nhis@gbridgehospital.com | Nhis@12345 |
 | Records / front desk | records@gbridgehospital.com | Records@12345 |
 
-Without provider keys, emails and WhatsApp messages are recorded as **simulated** in the Message Outbox, and payments run in **sandbox mode** (no card is charged). Everything else works end to end.
+Without provider keys, emails and WhatsApp messages are recorded as **simulated** in the Message Outbox, and, with `DEMO_MODE=true`, payments run in **sandbox mode** (no card is charged). Everything else works end to end.
+
+`DEMO_MODE` must stay unset on a live deployment: without it, demo data cannot be loaded and nobody can mark an invoice paid without a real payment.
 
 ### Useful scripts
 
@@ -175,7 +178,7 @@ src/
 
 ## Going to production
 
-1. **Convex:** create a project (`npx convex login`, then `npx convex deploy`). Set the backend environment variables:
+1. **Convex:** create a project (`npx convex login`, then `npx convex deploy`). Do not set `DEMO_MODE`. Set the backend environment variables:
    ```bash
    npx convex env set SITE_URL https://your-domain
    npx convex env set RESEND_API_KEY re_xxx

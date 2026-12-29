@@ -1,5 +1,5 @@
 import { ConvexError, v } from 'convex/values';
-import { mutation } from '../_generated/server';
+import { internalMutation } from '../_generated/server';
 import type { Doc, Id } from '../_generated/dataModel';
 import { createAccount } from '../lib/accounts';
 import { HOSPITAL_NAME } from '../lib/hospital';
@@ -16,7 +16,7 @@ const iso = (offsetDays: number) => new Date(Date.now() + offsetDays * DAY).toIS
  * lab demo: `npx convex run hospital/seed:demo`. Passwords are local test
  * values only — never load demo data on a live system.
  */
-export const demo = mutation({
+export const demo = internalMutation({
 	args: { force: v.optional(v.boolean()) },
 	handler: async (ctx) => {
 		if (await ctx.db.query('wards').first()) throw new ConvexError('Hospital demo data is already loaded.');

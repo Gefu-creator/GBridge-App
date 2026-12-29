@@ -3,7 +3,7 @@ import { action, internalMutation, internalQuery, mutation, query } from './_gen
 import { internal } from './_generated/api';
 import type { Doc } from './_generated/dataModel';
 import { applyPayment } from './lib/billing';
-import { fullName, getSettings, isClinic, isLab, randomCode, requireViewer, siteUrl } from './lib/server';
+import { fullName, getSettings, isClinic, isLab, randomCode, requireViewer, siteUrl, demoMode } from './lib/server';
 
 /* ------------------------------------------------------------------ */
 /* Invoices (role-scoped)                                              */
@@ -102,7 +102,7 @@ export const publicInvoice = query({
 				accountName: settings.billing.accountName,
 				accountNumber: settings.billing.accountNumber
 			},
-			gateway: process.env.PAYSTACK_SECRET_KEY ? 'paystack' : 'test'
+			gateway: process.env.PAYSTACK_SECRET_KEY ? 'paystack' : demoMode() ? 'test' : 'none'
 		};
 	}
 });
@@ -142,13 +142,14 @@ export const recordGatewayPayment = internalMutation({
 });
 
 /**
- * Sandbox payment used when no PAYSTACK_SECRET_KEY is configured, so the
- * whole pay → notify flow can be tested locally. Refused once a live key is set.
+ * Sandbox payment so the whole pay → notify flow can be tested locally. Needs
+ * DEMO_MODE, and is refused once a Paystack key is set.
  */
 export const payTestMode = mutation({
 	args: { payToken: v.string(), channel: v.union(v.literal('in_app'), v.literal('payment_link')) },
 	handler: async (ctx, { payToken, channel }) => {
 		if (process.env.PAYSTACK_SECRET_KEY) throw new ConvexError('Test payments are disabled when the live gateway is configured.');
+		if (!demoMode()) throw new ConvexError('Online payment is not available yet. Please pay by bank transfer or at the front desk.');
 		const inv = await ctx.db.query('invoices').withIndex('by_token', (q) => q.eq('payToken', payToken)).unique();
 		if (!inv) throw new ConvexError('Invoice not found.');
 		const res = await applyPayment(ctx, {

@@ -266,6 +266,13 @@ export async function getSettings(ctx: Ctx): Promise<Settings> {
 	return out as Settings;
 }
 
+/**
+ * Demo data and pretend card payments exist for local development only. They
+ * stay off unless the deployment sets DEMO_MODE=true, so a live system never
+ * offers accounts with published passwords or free "payments".
+ */
+export const demoMode = () => process.env.DEMO_MODE === 'true';
+
 export const siteUrl = () => (process.env.SITE_URL ?? 'http://localhost:5173').replace(/\/$/, '');
 
 /* ------------------------------------------------------------------ */

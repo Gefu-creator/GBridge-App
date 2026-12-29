@@ -46,8 +46,8 @@
 		{#if status.data?.hasUsers}
 			<p class="mt-2 text-slate-500">This deployment is already configured. <a class="font-semibold text-brand-600" href="/login">Go to sign in →</a></p>
 		{:else}
-			<p class="mt-1 text-sm text-slate-500">Create the owner (super administrator) account, or load a realistic demo dataset to explore every workflow.</p>
-			<div class="mt-8 grid gap-6 md:grid-cols-2">
+			<p class="mt-1 text-sm text-slate-500">Create the owner (super administrator) account{status.data?.demoAllowed ? ', or load a realistic demo dataset to explore every workflow' : ''}.</p>
+			<div class="mt-8 grid gap-6 {status.data?.demoAllowed ? 'md:grid-cols-2' : ''}">
 				<form class="rounded-2xl border border-slate-200 p-6" onsubmit={firstRun}>
 					<Rocket class="text-brand-500" />
 					<p class="mt-3 font-bold">Production start</p>
@@ -58,12 +58,14 @@
 					</div>
 					<button class="btn btn-primary mt-4 w-full" disabled={busy}>Create owner & catalog</button>
 				</form>
+				{#if status.data?.demoAllowed}
 				<div class="rounded-2xl border border-slate-200 bg-slate-50 p-6">
 					<Database class="text-violet-500" />
 					<p class="mt-3 font-bold">Demo dataset</p>
 					<p class="mt-2 text-sm text-slate-500">3 partner clinics with discount rules, 1 pending application, 8 patients, 10 requests across every stage, staff accounts for each role.</p>
 					<button class="btn btn-navy mt-6 w-full" disabled={busy} onclick={demo}>Load demo data</button>
 				</div>
+				{/if}
 			</div>
 			{#if error}<p class="mt-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>{/if}
 		{/if}
