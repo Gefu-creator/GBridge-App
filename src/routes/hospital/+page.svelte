@@ -95,7 +95,7 @@
 			<div class="mb-4 flex items-center justify-between"><p class="section-title">Ward occupancy</p><a class="text-sm font-semibold text-brand-600" href="/hospital/ipd">Bed board →</a></div>
 			<div class="space-y-4">
 				{#each d.wardStats as w (w._id)}
-					{@const pct = w.total ? Math.round((w.occupied / w.total) * 100) : 0}
+					{const pct = $derived(w.total ? Math.round((w.occupied / w.total) * 100) : 0)}
 					<div>
 						<div class="mb-1 flex justify-between text-sm"><span class="font-medium">{w.name}</span><span class="text-slate-500">{w.occupied}/{w.total}</span></div>
 						<div class="h-2 overflow-hidden rounded-full bg-slate-100"><div class={['h-full rounded-full', pct >= 85 ? 'bg-rose-500' : pct >= 60 ? 'bg-amber-500' : 'bg-emerald-500']} style="width:{pct}%"></div></div>

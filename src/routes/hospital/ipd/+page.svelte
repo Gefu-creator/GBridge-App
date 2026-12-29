@@ -61,7 +61,7 @@
 {#if q.isLoading}<Loading rows={6} />{:else}
 	<div class="space-y-6">
 		{#each wards.filter((w) => w.active) as w (w._id)}
-			{@const occ = w.beds.filter((b) => b.status === 'occupied').length}
+			{const occ = $derived(w.beds.filter((b) => b.status === 'occupied').length)}
 			<section class="card card-pad">
 				<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
 					<div><p class="section-title">{w.name}</p><p class="text-xs text-slate-500">{w.type} · {w.floor ?? ''} · {naira(w.dailyRate, 0)}/day{w.nurseInCharge ? ` · ${w.nurseInCharge}` : ''}</p></div>

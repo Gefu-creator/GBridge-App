@@ -173,7 +173,7 @@ ${c.lines.map((l) => `<tr><td>${esc(l.description)}</td><td>${esc(l.category)}</
 
 <Modal open={!!claimId} onclose={close} title={one.data ? `${one.data.claimNo} · ${one.data.patientName}` : 'Claim'} subtitle={one.data ? `${one.data.hmo?.name ?? ''} · ${one.data.planName ?? ''} · ${one.data.enroleeNo ?? ''}` : ''} size="xl">
 	{#if !one.data}<Loading rows={4} />{:else}
-		{@const c = one.data}
+		{const c = $derived(one.data)}
 		<div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
 			<Badge tone={tone(CLAIM_STATUS, c.status)} dot>{label(CLAIM_STATUS, c.status)}</Badge>
 			<span class="chip">Service {date(c.serviceDate)}</span>

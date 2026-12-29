@@ -79,7 +79,7 @@
 		<button class="btn btn-primary">Verify</button>
 	</form>
 	{#if lookup && v.data}
-		{@const r = v.data}
+		{const r = $derived(v.data)}
 		{#if !r.found}
 			<div class="mt-4 flex items-center gap-2 rounded-2xl bg-rose-50 p-4 text-sm text-rose-800"><XCircle size={18} /> No enrolee with number <b class="mono">{r.enroleeNo}</b> is registered here. Confirm with the HMO, then register them.</div>
 		{:else}

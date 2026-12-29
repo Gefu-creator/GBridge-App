@@ -38,7 +38,7 @@
 	</div>
 	<div class="space-y-6 p-6">
 		{#each data.order.items as item (item.testId)}
-			{@const res = data.results.find((r) => r.testId === item.testId)}
+			{const res = $derived(data.results.find((r) => r.testId === item.testId))}
 			<section>
 				<h4 class="mb-2 rounded-lg bg-brand-50 px-3 py-2 text-sm font-bold text-navy-900">{item.name} <span class="font-normal text-slate-400">({item.code})</span></h4>
 				{#if res}

@@ -71,7 +71,7 @@
 						<span class="text-[11px] text-slate-400">{g.items.length}</span>
 					</div>
 					{#each g.items as t (t._id)}
-						{@const on = selected.includes(t._id)}
+						{const on = $derived(selected.includes(t._id))}
 						<button type="button" class="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-brand-50/60 {on ? 'bg-brand-50' : ''}" onclick={() => toggle(t._id)}>
 							<span class="grid size-5 shrink-0 place-items-center rounded-md border {on ? 'border-brand-500 bg-brand-500 text-white' : 'border-slate-300'}">{#if on}<Check size={13} />{/if}</span>
 							<span class="min-w-0 flex-1">

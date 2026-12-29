@@ -25,7 +25,7 @@
 	/** Render at <body> so transformed/filtered ancestors can't trap position:fixed. */
 	function portal(node: HTMLElement) {
 		document.body.appendChild(node);
-		return { destroy: () => node.remove() };
+		return () => node.remove();
 	}
 	function close() {
 		open = false;
@@ -36,7 +36,7 @@
 <svelte:window onkeydown={(e) => open && e.key === 'Escape' && close()} />
 
 {#if open}
-	<div use:portal class="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={title}>
+	<div {@attach portal} class="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={title}>
 		<button class="absolute inset-0 bg-navy-950/50 backdrop-blur-sm" aria-label="Close" onclick={close} transition:fade={{ duration: 150 }}></button>
 		<div class="relative flex max-h-[92vh] w-full {widths[size]} flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl" transition:scale={{ start: 0.96, duration: 180 }}>
 			<header class="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-5">

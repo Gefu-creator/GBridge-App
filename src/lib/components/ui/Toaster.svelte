@@ -8,7 +8,7 @@
 
 <div class="pointer-events-none fixed right-4 bottom-4 z-[60] flex w-[min(380px,calc(100vw-2rem))] flex-col gap-2">
 	{#each toast.items as t (t.id)}
-		{@const Icon = icons[t.kind]}
+		{const Icon = $derived(icons[t.kind])}
 		<div class="pointer-events-auto flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl" transition:fly={{ x: 40, duration: 220 }}>
 			<Icon size={20} class="mt-0.5 shrink-0 {tones[t.kind]}" />
 			<div class="min-w-0 flex-1">

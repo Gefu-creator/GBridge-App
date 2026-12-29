@@ -30,7 +30,7 @@
 <div class="card overflow-hidden">
 	<div class="flex overflow-x-auto border-b border-slate-100 bg-slate-50/60">
 		{#each steps as s (s.id)}
-			{@const Icon = s.icon}
+			{const Icon = $derived(s.icon)}
 			<button type="button" class="flex flex-1 items-center justify-center gap-2 px-4 py-4 text-sm font-semibold whitespace-nowrap transition {step === s.id ? 'bg-white text-brand-700 shadow-[inset_0_-2px_0] shadow-brand-500' : step > s.id ? 'text-emerald-600' : 'text-slate-400'}" onclick={() => s.id < step && (step = s.id)}>
 				<span class="grid size-7 place-items-center rounded-full {step > s.id ? 'bg-emerald-100' : step === s.id ? 'bg-brand-100' : 'bg-slate-100'}">{#if step > s.id}<Check size={14} />{:else}<Icon size={14} />{/if}</span>
 				{s.label}

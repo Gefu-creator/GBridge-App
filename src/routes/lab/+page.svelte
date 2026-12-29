@@ -101,7 +101,7 @@
 				<p class="section-title">Referral sources</p>
 				<div class="mt-4 space-y-3">
 					{#each Object.entries(d.sources) as [k, n] (k)}
-						{@const total = Object.values(d.sources).reduce((a, b) => a + b, 0) || 1}
+						{const total = $derived(Object.values(d.sources).reduce((a, b) => a + b, 0) || 1)}
 						<div>
 							<div class="flex justify-between text-sm"><span class="text-slate-600">{SOURCES[k as keyof typeof SOURCES]}</span><b>{n}</b></div>
 							<div class="mt-1 h-2 rounded-full bg-slate-100"><div class="gradient-brand h-2 rounded-full" style="width:{(n / total) * 100}%"></div></div>

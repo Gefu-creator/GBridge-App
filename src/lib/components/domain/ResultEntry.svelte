@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { useConvexClient } from 'convex-svelte';
 	import { CircleCheck, Save } from '@lucide/svelte';
 	import { api, type Doc, type Id } from '#lib/convex.ts';
@@ -10,9 +11,9 @@
 	let { orderId, test, existing, readonly = false }: { orderId: string; test: Doc<'tests'>; existing?: Doc<'results'>; readonly?: boolean } = $props();
 	const client = useConvexClient();
 
-	let values = $state<Record<string, string>>(Object.fromEntries((existing?.values ?? []).map((v) => [v.name, v.value])));
-	let narrative = $state(existing?.narrative ?? '');
-	let comment = $state(existing?.comment ?? '');
+	let values = $state<Record<string, string>>(untrack(() => Object.fromEntries((existing?.values ?? []).map((v) => [v.name, v.value]))));
+	let narrative = $state(untrack(() => existing?.narrative ?? ''));
+	let comment = $state(untrack(() => existing?.comment ?? ''));
 	let busy = $state(false);
 	let dirty = $state(false);
 
@@ -60,7 +61,7 @@
 					<thead><tr class="text-left text-[11px] text-slate-400"><th class="pb-2 font-semibold">Parameter</th><th class="pb-2 font-semibold">Result</th><th class="pb-2 font-semibold">Unit</th><th class="pb-2 font-semibold">Reference</th><th class="pb-2 font-semibold">Flag</th></tr></thead>
 					<tbody>
 						{#each test.parameters as p (p.name)}
-							{@const flag = flagValue(p, String(values[p.name] ?? ''))}
+							{const flag = $derived(flagValue(p, String(values[p.name] ?? '')))}
 							<tr class="border-t border-slate-100">
 								<td class="py-2 pr-3 font-medium text-slate-700">{p.name}</td>
 								<td class="py-2 pr-3">

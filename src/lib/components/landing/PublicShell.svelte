@@ -79,7 +79,7 @@
 			<div class="mx-5 h-px bg-white/10"></div>
 			<nav class="flex-1 space-y-1 overflow-y-auto p-4">
 				{#each links as l (l.href)}
-					{@const Icon = l.icon}
+					{const Icon = $derived(l.icon)}
 					<a href={l.href} class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition {page.url.pathname === l.href ? 'bg-brand-500 text-white' : 'text-white/80 hover:bg-white/10 hover:text-white'}">
 						<Icon size={18} /> {l.label}
 					</a>

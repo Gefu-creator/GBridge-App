@@ -107,7 +107,7 @@
 </script>
 
 {#snippet sidebar(mobile: boolean)}
-	{@const compact = ui.collapsed && !mobile}
+	{const compact = $derived(ui.collapsed && !mobile)}
 	<div class="flex items-center justify-between gap-2 px-4 pt-5 pb-4">
 		<Logo dark compact={compact} />
 		{#if mobile}
@@ -122,10 +122,10 @@
 	{/if}
 	<nav class="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
 		{#each nav.filter((n) => visible(n.roles)) as item (item.label)}
-			{@const Icon = item.icon}
-			{@const badge = item.badge ? counts.data?.[item.badge] : undefined}
+			{const Icon = $derived(item.icon)}
+			{const badge = $derived(item.badge ? counts.data?.[item.badge] : undefined)}
 			{#if item.children}
-				{@const activeGroup = item.children.some((c) => isActive(c.href))}
+				{const activeGroup = $derived(item.children.some((c) => isActive(c.href)))}
 				<button
 					class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {activeGroup ? 'bg-brand-500 text-white shadow-lg shadow-brand-900/30' : 'text-white/80 hover:bg-white/10 hover:text-white'}"
 					onclick={() => (compact ? goto(item.children![0].href) : (open[item.label] = !open[item.label]))}

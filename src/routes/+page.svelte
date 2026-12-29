@@ -120,7 +120,7 @@
 	<section class="border-b border-slate-100 bg-white">
 		<div class="mx-auto grid max-w-7xl gap-6 px-6 py-8 text-sm sm:grid-cols-2 lg:grid-cols-4">
 			{#each [[ShieldCheck, 'Licensed professionals', 'Every report certified by MLSCN/MDCN-registered staff'], [MessageCircle, 'WhatsApp & email delivery', 'Results, invoices & receipts where patients are'], [QrCode, 'Tamper-evident PDFs', 'QR verification on every report'], [Wallet, 'Pay your way', 'Payment link, in-app, card, transfer or POS']] as [Icon, t, b] (t)}
-				{@const I = Icon as typeof ShieldCheck}
+				{const I = $derived(Icon as typeof ShieldCheck)}
 				<div class="flex gap-3"><span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-600"><I size={20} /></span><div><p class="font-bold text-slate-900">{t}</p><p class="text-xs text-slate-500">{b}</p></div></div>
 			{/each}
 		</div>
@@ -135,7 +135,7 @@
 		</div>
 		<div class="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
 			{#each services as s (s.title)}
-				{@const Icon = s.icon}
+				{const Icon = $derived(s.icon)}
 				<div class="group card p-7 transition hover:-translate-y-1 hover:shadow-xl">
 					<span class="grid size-14 place-items-center rounded-2xl bg-gradient-to-br {s.tone} text-white shadow-lg"><Icon size={24} /></span>
 					<h3 class="mt-5 text-lg font-bold text-slate-900">{s.title}</h3>
@@ -154,7 +154,7 @@
 			</div>
 			<div class="mt-14 grid gap-6 lg:grid-cols-4">
 				{#each steps as s, i (s.title)}
-					{@const Icon = s.icon}
+					{const Icon = $derived(s.icon)}
 					<div class="relative card p-6">
 						<span class="absolute top-5 right-5 text-5xl font-black text-slate-100">0{i + 1}</span>
 						<span class="gradient-brand relative grid size-12 place-items-center rounded-2xl text-white shadow-glow"><Icon size={22} /></span>
@@ -165,7 +165,7 @@
 			</div>
 			<div class="mt-10 grid gap-4 rounded-3xl border border-slate-200 bg-white p-6 sm:grid-cols-3">
 				{#each [[Building, 'Partner clinics', 'Dashboard requests with automatic discounts'], [Stethoscope, 'Non-partner referrals', 'Paper referral captured & onboarded at our desk'], [UserRound, 'Walk-in patients', 'Vitals, assessment and tests on the spot']] as [Icon, t, b] (t)}
-					{@const I = Icon as typeof Building}
+					{const I = $derived(Icon as typeof Building)}
 					<div class="flex items-center gap-3"><I size={22} class="text-coral-500" /><div><p class="text-sm font-bold">{t}</p><p class="text-xs text-slate-500">{b}</p></div></div>
 				{/each}
 			</div>
@@ -208,7 +208,7 @@
 			</div>
 			<div class="grid gap-5 sm:grid-cols-2 lg:col-span-2">
 				{#each [[MessageCircle, 'WhatsApp delivery', 'Secure link to your certified report, the moment it is signed.'], [Mail, 'Email copies', 'Invoices, receipts and reports for your records.'], [Download, 'Downloadable PDF', 'Letterheaded, QR-verifiable report you can share with any doctor.'], [LayoutDashboard, 'Personal dashboard', 'Your full test history, invoices and profile in one place.'], [Receipt, 'Transparent pricing', 'See your partner-clinic savings on every invoice.'], [FileChartColumn, 'Smart flags', 'High/low values highlighted against reference ranges.']] as [Icon, t, b] (t)}
-					{@const I = Icon as typeof Mail}
+					{const I = $derived(Icon as typeof Mail)}
 					<div class="rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur">
 						<I size={22} class="text-sky-300" />
 						<p class="mt-4 font-bold">{t}</p>

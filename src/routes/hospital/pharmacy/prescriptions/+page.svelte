@@ -116,14 +116,14 @@
 
 <Modal open={!!rxId} onclose={close} title={rx.data ? `${rx.data.rxNo} · ${rx.data.patientName}` : 'Prescription'} subtitle={rx.data ? `${rx.data.prescriberName} · ${dateTime(rx.data._creationTime)} · ${PAYERS[rx.data.payer]}` : ''} size="xl">
 	{#if !rx.data}<Loading rows={3} />{:else}
-		{@const d = rx.data}
+		{const d = $derived(rx.data)}
 		{#if d.allergies}<div class="mb-4 flex items-center gap-2 rounded-2xl bg-rose-50 p-3 text-sm text-rose-800"><AlertTriangle size={16} /> Allergies: <b>{d.allergies}</b></div>{/if}
 		<div class="overflow-x-auto">
 			<table class="table">
 				<thead><tr><th>Medication</th><th>Directions</th><th>Ordered</th><th>Given</th><th>In stock</th>{#if canDispense && ['pending', 'partially_dispensed'].includes(d.status)}<th>Dispense now</th>{/if}<th class="text-right">Price</th></tr></thead>
 				<tbody>
 					{#each d.items as it, n (n)}
-						{@const left = it.quantity - (it.dispensed ?? 0)}
+						{const left = $derived(it.quantity - (it.dispensed ?? 0))}
 						<tr>
 							<td class="font-semibold">{it.name}{#if !it.drugId}<p class="text-[11px] font-normal text-amber-600">Not in formulary — buy outside</p>{/if}</td>
 							<td class="text-sm">{it.dosage} · {label(FREQUENCIES, it.frequency)} · {it.route} · {it.days} days</td>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { useConvexClient, useQuery } from 'convex-svelte';
 	import { goto } from '$app/navigation';
 	import { BadgePercent, Building, ClipboardList, Send, Stethoscope, UserRound } from '@lucide/svelte';
@@ -34,8 +35,8 @@
 	const catalog = useQuery(api.catalog.list, {});
 	const clinics = useQuery(api.clinics.options, () => (mode === 'lab' ? { token: tok() } : 'skip'));
 
-	let patient = $state<PickedPatient | null>(initialPatient);
-	let source = $state<'partner' | 'manual_referral' | 'walk_in'>(mode === 'clinic' ? 'partner' : defaultSource);
+	let patient = $state<PickedPatient | null>(untrack(() => initialPatient));
+	let source = $state<'partner' | 'manual_referral' | 'walk_in'>(untrack(() => (mode === 'clinic' ? 'partner' : defaultSource)));
 	let clinicId = $state('');
 	let referringFacility = $state('');
 	let practitionerId = $state('');
@@ -43,7 +44,7 @@
 	let practitioner = $state({ fullName: '', role: 'Medical Doctor', council: 'MDCN', licenseNo: '', phone: '', email: '', specialty: '' });
 	let savePractitioner = $state(true);
 	let priority = $state<'routine' | 'urgent' | 'stat'>('routine');
-	let provisionalDiagnosis = $state(defaultDiagnosis);
+	let provisionalDiagnosis = $state(untrack(() => defaultDiagnosis));
 	let clinicalNotes = $state('');
 	let testIds = $state<string[]>([]);
 	let autoConfirm = $state(true);

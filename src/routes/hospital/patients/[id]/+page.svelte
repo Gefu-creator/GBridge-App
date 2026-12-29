@@ -25,7 +25,7 @@
 {#if !d}
 	<Loading rows={6} />
 {:else}
-	{@const p = d.patient}
+	{const p = $derived(d.patient)}
 	<PageHeader back="/hospital/patients" eyebrow="Patient chart" title={p.name} subtitle="{p.patientNo} · {p.gender} · {age(p.dob)} · {p.phone}">
 		{#snippet actions()}
 			<a class="btn btn-outline" href="/hospital/appointments"><CalendarClock size={16} /> Book appointment</a>

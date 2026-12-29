@@ -21,7 +21,7 @@
 			<line x1="0" x2={data.length * 40} y1={(height - 22) * g} y2={(height - 22) * g} class="stroke-slate-200" stroke-dasharray="3 4" vector-effect="non-scaling-stroke" />
 		{/each}
 		{#each data as d, i (d.label)}
-			{@const h = Math.max(2, (d.value / max) * (height - 30))}
+			{const h = $derived(Math.max(2, (d.value / max) * (height - 30)))}
 			<rect x={i * 40 + 9} y={height - 22 - h} width="22" height={h} rx="6" fill={color} opacity={hover === null || hover === i ? 1 : 0.45} />
 		{/each}
 	</svg>

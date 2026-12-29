@@ -99,7 +99,7 @@
 						<tr>
 							<td><p class="font-semibold">{p.name}</p><p class="text-[11px] text-slate-500">{p.role}</p></td>
 							{#each days as d (d.getTime())}
-								{@const s = cell(p.id, iso(d))}
+								{const s = $derived(cell(p.id, iso(d)))}
 								<td class="text-center">
 									{#if s}
 										<div class={['group relative rounded-xl border px-2 py-1.5 text-xs', shiftStyle[s.shift]]}>
@@ -134,7 +134,7 @@
 		<Field label="Days (this roster week)" required>
 			<div class="flex flex-wrap gap-2">
 				{#each days as d (d.getTime())}
-					{@const k = iso(d)}
+					{const k = $derived(iso(d))}
 					<button type="button" class={['chip', form.dates.includes(k) && 'chip-active']} onclick={() => (form.dates = form.dates.includes(k) ? form.dates.filter((x) => x !== k) : [...form.dates, k])}>{d.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric' })}</button>
 				{/each}
 			</div>

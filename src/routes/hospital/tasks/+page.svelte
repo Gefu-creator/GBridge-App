@@ -62,7 +62,7 @@
 {#if q.isLoading}<Loading rows={5} />{:else}
 	<div class="grid gap-4 lg:grid-cols-3">
 		{#each cols as c (c)}
-			{@const list = rows.filter((t) => t.status === c)}
+			{const list = $derived(rows.filter((t) => t.status === c))}
 			<section class="rounded-3xl bg-slate-50 p-3">
 				<div class="mb-3 flex items-center justify-between px-2"><p class="font-bold text-slate-700">{label(TASK_STATUS, c)}</p><span class="chip">{list.length}</span></div>
 				<div class="space-y-3">

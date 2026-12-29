@@ -181,7 +181,7 @@
 	<div class="card mb-6 overflow-x-auto p-5">
 		<ol class="flex min-w-[720px] items-center">
 			{#each ORDER_FLOW as s, i (s)}
-				{@const done = i <= stepIndex}
+				{const done = $derived(i <= stepIndex)}
 				<li class="flex flex-1 items-center gap-2 last:flex-none">
 					<span class="grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold {done ? 'gradient-brand text-white shadow-glow' : 'bg-slate-100 text-slate-400'}">{#if done}<Check size={14} />{:else}{i + 1}{/if}</span>
 					<span class="text-[11px] font-semibold whitespace-nowrap {done ? 'text-slate-800' : 'text-slate-400'}">{statusLabel(s)}</span>

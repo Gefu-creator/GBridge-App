@@ -57,7 +57,7 @@
 		{:else}
 			<ul class="divide-y divide-slate-100">
 				{#each d.orders as o (o._id)}
-					{@const idx = steps.indexOf(o.status)}
+					{const idx = $derived(steps.indexOf(o.status))}
 					<li>
 						<a href="/patient/reports/{o._id}" class="flex flex-col gap-3 px-5 py-4 hover:bg-slate-50 md:flex-row md:items-center">
 							<div class="min-w-0 flex-1">

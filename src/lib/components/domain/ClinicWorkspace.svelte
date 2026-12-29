@@ -29,7 +29,7 @@
 	const clinicId = $derived(c?._id as string | undefined);
 	const orders = useQuery(api.orders.list, () => (clinicId ? { token: tok(), clinicId: clinicId as Id<'clinics'> } : 'skip'));
 	const invoices = useQuery(api.billing.invoices, () => (clinicId ? { token: tok(), clinicId: clinicId as Id<'clinics'> } : 'skip'));
-	const lab = portal === 'lab';
+	const lab = $derived(portal === 'lab');
 	const viewer = useViewer();
 	const canEdit = $derived(lab || viewer()?.role === 'clinic_admin');
 	let tab = $state('overview');
